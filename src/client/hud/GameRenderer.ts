@@ -31,6 +31,7 @@ import { ChatModal } from "./layers/ChatModal";
 import { ControlPanel } from "./layers/ControlPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
+import { EvolutionMenu } from "./layers/EvolutionMenu";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
 import { GameRightSidebar } from "./layers/GameRightSidebar";
 import { HeadsUpMessage } from "./layers/HeadsUpMessage";
@@ -91,6 +92,17 @@ export function createRenderer(
   buildMenu.eventBus = eventBus;
   buildMenu.uiState = uiState;
   buildMenu.transformHandler = transformHandler;
+
+  let evolutionMenu = document.querySelector(
+    "evolution-menu",
+  ) as EvolutionMenu | null;
+  if (!evolutionMenu) {
+    evolutionMenu = document.createElement("evolution-menu") as EvolutionMenu;
+    document.body.append(evolutionMenu);
+  }
+  evolutionMenu.game = game;
+  evolutionMenu.eventBus = eventBus;
+  evolutionMenu.uiState = uiState;
 
   const gameLeftSidebar = document.querySelector(
     "game-left-sidebar",
@@ -340,6 +352,7 @@ export function createRenderer(
     attacksDisplay,
     chatDisplay,
     buildMenu,
+    evolutionMenu,
     new MainRadialMenu(
       eventBus,
       game,

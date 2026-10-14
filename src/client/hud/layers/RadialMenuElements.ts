@@ -19,6 +19,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { UIState } from "../../UIState";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
+import { structureName } from "../ColonyPresentation";
 import { BuildItemDisplay, BuildMenu, flattenedBuildTable } from "./BuildMenu";
 import { ChatIntegration } from "./ChatIntegration";
 import { EmojiTable } from "./EmojiTable";
@@ -446,7 +447,10 @@ function createMenuElements(
             : COLORS.building,
         icon: item.icon,
         tooltipItems: [
-          { text: translateText(item.key ?? ""), className: "title" },
+          {
+            text: structureName(item.unitType, params.myPlayer, item.key ?? ""),
+            className: "title",
+          },
           {
             text: translateText(item.description ?? ""),
             className: "description",
@@ -808,7 +812,13 @@ export const rootMenuElement: MenuElement = {
       ...(isOwnTerritory
         ? [deleteUnitElement, allyRequestElement, buildMenuElement]
         : [
-            isAllied && !isDisconnected ? allyBreakElement : boatMenuElement,
+            isAllied && !isDisconnected
+              ? allyBreakElement
+              : params.game
+                    .config?.()
+                    ?.isUnitDisabled?.(UnitType.TransportShip) === true
+                ? null
+                : boatMenuElement,
             inExtensionWindow ? allyExtendElement : allyRequestElement,
             showDonateInsteadOfAttack
               ? donateGoldRadialElement

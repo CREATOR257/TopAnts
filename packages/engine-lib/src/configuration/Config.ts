@@ -177,6 +177,12 @@ export class Config {
   }
 
   isUnitDisabled(unitType: UnitType): boolean {
+    if (
+      this._gameConfig.topAnts &&
+      unitType !== UnitType.City &&
+      unitType !== UnitType.DefensePost
+    )
+      return true;
     return this._gameConfig.disabledUnits?.includes(unitType) ?? false;
   }
   instantBuild(): boolean {
@@ -340,10 +346,12 @@ export class Config {
           .map((city) => city.level())
           .reduce((a, b) => a + b, 0) * this.cityTroopIncrease()
       : 0;
+    const capacityMultiplier = player.colonyModifiers?.().capacity ?? 1;
     const maxTroops =
       player.type() === PlayerType.Human && this.hasInfiniteTroopsFor(player)
         ? 1_000_000_000
-        : 2 * (pow(player.numTilesOwned(), 0.6) * 1000 + 50000) + cityTroops;
+        : (2 * (pow(player.numTilesOwned(), 0.6) * 1000 + 50000) + cityTroops) *
+          capacityMultiplier;
 
     if (player.type() === PlayerType.Bot) {
       return maxTroops / 3;
@@ -398,6 +406,7 @@ export class Config {
       }
     }
 
+    toAdd *= player.colonyModifiers?.().reproduction ?? 1;
     return Math.min(player.troops() + toAdd, max) - player.troops();
   }
 

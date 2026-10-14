@@ -8,6 +8,10 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:offline": "cross-env TOPANTS_OFFLINE=true SKIP_BROWSER_OPEN=true vite --host 127.0.0.1",
+    "build:offline": "tsc --noEmit && cross-env TOPANTS_OFFLINE=true vite build",
+    "start:offline": "node scripts/serveOffline.mjs",
+    "offline": "npm run build:offline && npm run start:offline",
     "build-dev": "concurrently \"tsc --noEmit\" \"vite build --mode development\"",
     "build-prod": "concurrently --kill-others-on-fail \"tsc --noEmit\" \"vite build\" && tsx scripts/buildAssetHashes.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p packages/engine-api && tsc --noEmit -p packages/engine-lib && tsc --noEmit -p packages/engine && tsc --noEmit -p packages/engine/src/worker && tsc --noEmit -p packages/shared && tsc --noEmit -p packages/zbin",

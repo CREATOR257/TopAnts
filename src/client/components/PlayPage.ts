@@ -1,6 +1,7 @@
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
+import { isTopAntsOffline } from "../TopAntsMode";
 import "./CosmeticBackground";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
@@ -59,8 +60,12 @@ export class PlayPage extends LitElement {
               class="col-start-2 flex items-center justify-center text-malibu-blue min-w-0"
             >
               <img
-                src=${assetUrl("images/OpenFrontLogo.svg")}
-                alt="OpenFront"
+                src=${assetUrl(
+                  isTopAntsOffline()
+                    ? "images/TopAntsLogo.svg"
+                    : "images/OpenFrontLogo.svg",
+                )}
+                alt=${isTopAntsOffline() ? "TopAnts" : "OpenFront"}
                 class="h-full w-auto"
               />
             </div>

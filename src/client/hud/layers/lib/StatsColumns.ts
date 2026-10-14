@@ -1,6 +1,7 @@
 import { PlayerType, UnitType } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber, renderTroops } from "@openfront/engine-lib/Format";
 import type { ColumnId, StatsTableKind } from "../../../StatsConstants";
+import { isTopAntsOffline } from "../../../TopAntsMode";
 import { formatPercentage, translateText } from "../../../Utils";
 import type { GameView, PlayerView } from "../../../view";
 import {
@@ -300,7 +301,24 @@ export const COLUMN_DEFS: readonly ColumnDef[] = [
 ];
 
 export function columnsFor(kind: StatsTableKind): readonly ColumnDef[] {
-  return COLUMN_DEFS.filter((column) => column.kinds.includes(kind));
+  const unsupported: readonly ColumnId[] = [
+    "ports",
+    "factories",
+    "silos",
+    "sams",
+    "warships",
+    "shipTradeGoldPerMin",
+    "piracyGoldPerMin",
+    "trainTradeGoldPerMin",
+    "clan",
+    "allies",
+    "betrayals",
+  ];
+  return COLUMN_DEFS.filter(
+    (column) =>
+      column.kinds.includes(kind) &&
+      (!isTopAntsOffline() || !unsupported.includes(column.id)),
+  );
 }
 
 /**

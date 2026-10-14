@@ -1,5 +1,6 @@
 import { LiveStream, StreamsFeed } from "@openfront/shared/ApiSchemas";
 import { getStreams } from "./Api";
+import { isTopAntsOffline } from "./TopAntsMode";
 
 // One poller for both homepage streaming features.
 //
@@ -91,7 +92,12 @@ class StreamsFeedPoller {
   }
 
   private canPoll(): boolean {
-    return this.listeners.size > 0 && !this.inGame && !document.hidden;
+    return (
+      !isTopAntsOffline() &&
+      this.listeners.size > 0 &&
+      !this.inGame &&
+      !document.hidden
+    );
   }
 
   private freshLatest(): StreamsFeed {

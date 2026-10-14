@@ -6,6 +6,7 @@ import { isLayerVisible, layerAlpha } from "../MapLayerSettings";
 import { type GraphicsOverrides } from "../render/gl";
 import { COSMETICS_SHOW_FROM } from "../render/gl/GraphicsOverrides";
 import renderDefaults from "../render/gl/render-settings.json";
+import { isTopAntsOffline } from "../TopAntsMode";
 import {
   GRAPHICS_KEY,
   USER_SETTINGS_CHANGED_EVENT,
@@ -938,7 +939,7 @@ export class GraphicsAdvancedSettings extends LitElement {
                     ? translateText("graphics_setting.layer_placement_land")
                     : translateText("graphics_setting.layer_placement_water")
                 }${
-                  layer.nukeable
+                  layer.nukeable && !isTopAntsOffline()
                     ? ` · ${translateText("graphics_setting.layer_nukeable")}`
                     : ""
                 }`}
@@ -988,7 +989,17 @@ export class GraphicsAdvancedSettings extends LitElement {
         @change=${this.onCosmeticsShowFromChange}
       ></setting-select>
 
-      ${COSMETIC_CATEGORIES.map(
+      ${COSMETIC_CATEGORIES.filter(
+        ({ key }) =>
+          !isTopAntsOffline() ||
+          ![
+            "transportShipTrail",
+            "nukeTrail",
+            "nukeExplosion",
+            "warship",
+            "train",
+          ].includes(key),
+      ).map(
         ({ key, labelKey, descKey }) => html`
           <setting-toggle
             label=${translateText(labelKey)}
@@ -1286,32 +1297,34 @@ export class GraphicsAdvancedSettings extends LitElement {
         @change=${this.onCoordinateGridOpacityChange}
       ></setting-slider>
 
-      <setting-slider
-        label=${translateText("graphics_setting.rail_distance_label")}
-        description=${translateText("graphics_setting.rail_distance_desc")}
-        id="rail-distance-slider"
-        min=${RAIL_ZOOM_MIN}
-        max=${RAIL_ZOOM_MAX}
-        step=${RAIL_ZOOM_STEP}
-        unit=""
-        .formatValue=${oneDecimal}
-        .value=${RAIL_ZOOM_MAX - this.currentRailMinZoom()}
-        @change=${this.onRailDrawDistanceChange}
-      ></setting-slider>
-
-      <setting-slider
-        label=${translateText("graphics_setting.rail_thickness_label")}
-        description=${translateText("graphics_setting.rail_thickness_desc")}
-        id="rail-thickness-slider"
-        min=${RAIL_THICKNESS_MIN}
-        max=${RAIL_THICKNESS_MAX}
-        step=${RAIL_THICKNESS_STEP}
-        unit=""
-        .formatValue=${oneDecimal}
-        .value=${this.currentRailThickness()}
-        @change=${this.onRailThicknessChange}
-      ></setting-slider>
-
+      ${!isTopAntsOffline()
+        ? html`<setting-slider
+            label=${translateText("graphics_setting.rail_distance_label")}
+            description=${translateText("graphics_setting.rail_distance_desc")}
+            id="rail-distance-slider"
+            min=${RAIL_ZOOM_MIN}
+            max=${RAIL_ZOOM_MAX}
+            step=${RAIL_ZOOM_STEP}
+            unit=""
+            .formatValue=${oneDecimal}
+            .value=${RAIL_ZOOM_MAX - this.currentRailMinZoom()}
+            @change=${this.onRailDrawDistanceChange}
+          ></setting-slider>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-slider
+            label=${translateText("graphics_setting.rail_thickness_label")}
+            description=${translateText("graphics_setting.rail_thickness_desc")}
+            id="rail-thickness-slider"
+            min=${RAIL_THICKNESS_MIN}
+            max=${RAIL_THICKNESS_MAX}
+            step=${RAIL_THICKNESS_STEP}
+            unit=""
+            .formatValue=${oneDecimal}
+            .value=${this.currentRailThickness()}
+            @change=${this.onRailThicknessChange}
+          ></setting-slider>`
+        : nothing}
       ${this.renderMapLayers()}
 
       <!-- ⛰️ Terrain -->
@@ -1364,13 +1377,15 @@ export class GraphicsAdvancedSettings extends LitElement {
         @change=${this.onMountainColorChange}
       ></setting-color>
 
-      <setting-color
-        label=${translateText("graphics_setting.nuke_color_label")}
-        description=${translateText("graphics_setting.nuke_color_desc")}
-        id="nuke-color-picker"
-        .value=${this.currentNukeColor()}
-        @change=${this.onNukeColorChange}
-      ></setting-color>
+      ${!isTopAntsOffline()
+        ? html`<setting-color
+            label=${translateText("graphics_setting.nuke_color_label")}
+            description=${translateText("graphics_setting.nuke_color_desc")}
+            id="nuke-color-picker"
+            .value=${this.currentNukeColor()}
+            @change=${this.onNukeColorChange}
+          ></setting-color>`
+        : nothing}
 
       <!-- ✨ Effects -->
       ${GraphicsAdvancedSettings.section("graphics_setting.section_effects")}
@@ -1382,13 +1397,15 @@ export class GraphicsAdvancedSettings extends LitElement {
         @change=${this.onToggleSpecialEffects}
       ></setting-toggle>
 
-      <setting-toggle
-        label=${translateText("graphics_setting.fallout_label")}
-        description=${translateText("graphics_setting.fallout_desc")}
-        id="fallout-toggle"
-        .checked=${this.currentFallout()}
-        @change=${this.onToggleFallout}
-      ></setting-toggle>
+      ${!isTopAntsOffline()
+        ? html`<setting-toggle
+            label=${translateText("graphics_setting.fallout_label")}
+            description=${translateText("graphics_setting.fallout_desc")}
+            id="fallout-toggle"
+            .checked=${this.currentFallout()}
+            @change=${this.onToggleFallout}
+          ></setting-toggle>`
+        : nothing}
 
       <setting-slider
         label=${translateText("user_setting.highlight_glow_strength_label")}

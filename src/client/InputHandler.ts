@@ -680,6 +680,11 @@ export class InputHandler {
     this.pointers.clear();
 
     this.moveInterval = setInterval(() => {
+      if (this.uiState.evolutionOpen) {
+        this.activeKeys.clear();
+        this.resetPointerState();
+        return;
+      }
       let deltaX = 0;
       let deltaY = 0;
 
@@ -735,6 +740,10 @@ export class InputHandler {
     window.addEventListener(
       "keydown",
       (e) => {
+        if (this.uiState.evolutionOpen) {
+          this.activeKeys.clear();
+          return;
+        }
         const isTextInput = this.isTextInputTarget(e.target);
         if (isTextInput && e.code !== "Escape") {
           return;
@@ -880,6 +889,10 @@ export class InputHandler {
     window.addEventListener(
       "keyup",
       (e) => {
+        if (this.uiState.evolutionOpen) {
+          this.activeKeys.clear();
+          return;
+        }
         const isTextInput = this.isTextInputTarget(e.target);
         if (isTextInput && !this.activeKeys.has(e.code)) {
           return;
@@ -944,6 +957,7 @@ export class InputHandler {
   }
 
   private onPointerDown(event: PointerEvent) {
+    if (this.uiState.evolutionOpen) return;
     if (event.button === 1) {
       event.preventDefault();
       this.eventBus.emit(new AutoUpgradeEvent(event.clientX, event.clientY));
@@ -1065,6 +1079,10 @@ export class InputHandler {
   };
 
   onPointerUp(event: PointerEvent) {
+    if (this.uiState.evolutionOpen) {
+      this.resetPointerState();
+      return;
+    }
     if (event.button === 1) {
       event.preventDefault();
       return;
@@ -1180,6 +1198,7 @@ export class InputHandler {
   }
 
   private onScroll(event: WheelEvent) {
+    if (this.uiState.evolutionOpen) return;
     if (!event.shiftKey) {
       const realCtrl =
         this.activeKeys.has("ControlLeft") ||
@@ -1214,6 +1233,7 @@ export class InputHandler {
    * inverting that gives the delta reproducing the pinch ratio exactly.
    */
   private onGestureChange(event: WebKitGestureEvent) {
+    if (this.uiState.evolutionOpen) return;
     if (this.lastGestureScale === null) return;
 
     const ratio = event.scale / this.lastGestureScale;
@@ -1324,6 +1344,7 @@ export class InputHandler {
 
   private onContextMenu(event: MouseEvent) {
     event.preventDefault();
+    if (this.uiState.evolutionOpen) return;
     if (this.gameView.inSpawnPhase()) {
       return;
     }
@@ -1341,6 +1362,12 @@ export class InputHandler {
   }
 
   private setGhostStructure(ghostStructure: PlayerBuildableUnitType | null) {
+    if (
+      ghostStructure !== null &&
+      this.gameView.config?.()?.isUnitDisabled?.(ghostStructure) === true
+    ) {
+      return;
+    }
     if (
       this.uiState.ghostStructure === ghostStructure &&
       ghostStructure !== null

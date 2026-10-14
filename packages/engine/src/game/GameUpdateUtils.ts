@@ -46,6 +46,7 @@ export function diffPlayerUpdate(
     prev.team === next.team &&
     prev.smallID === next.smallID &&
     prev.playerType === next.playerType &&
+    prev.colony === next.colony &&
     prev.isAlive === next.isAlive &&
     prev.isDisconnected === next.isDisconnected &&
     prev.killedBy === next.killedBy &&
@@ -99,6 +100,7 @@ export function diffPlayerUpdate(
   setIfDifferent("team", prev.team === next.team);
   setIfDifferent("smallID", prev.smallID === next.smallID);
   setIfDifferent("playerType", prev.playerType === next.playerType);
+  setIfDifferent("colony", prev.colony === next.colony);
   setIfDifferent("isAlive", prev.isAlive === next.isAlive);
   setIfDifferent("isDisconnected", prev.isDisconnected === next.isDisconnected);
   setIfDifferent("killedBy", prev.killedBy === next.killedBy);

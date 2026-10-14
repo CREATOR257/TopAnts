@@ -64,6 +64,7 @@ import {
 } from "./Auth";
 import { ClientEnv } from "./ClientEnv";
 import { ensureServerList } from "./ServerList";
+import { isTopAntsOffline } from "./TopAntsMode";
 import { UserSettings } from "./UserSettings";
 
 export async function fetchPlayerById(
@@ -280,6 +281,7 @@ async function requestUserMe(): Promise<{
 }
 
 export async function getUserMe(): Promise<UserMeResponse | false> {
+  if (isTopAntsOffline()) return false;
   if (__userMe !== null) {
     return __userMe;
   }
@@ -2411,6 +2413,7 @@ export async function fetchTribeLeaderboard(): Promise<
 }
 
 export async function getNews(): Promise<NewsItem[]> {
+  if (isTopAntsOffline()) return [];
   try {
     const res = await fetch(`${getApiBase()}/news.json`, {
       headers: { Accept: "application/json" },
@@ -2468,5 +2471,6 @@ async function getServedConfig<T>(
 //
 // Fails closed: any error, non-200, or legacy payload lands on the bundled empty feed.
 export async function getStreams(): Promise<StreamsFeed> {
+  if (isTopAntsOffline()) return StreamsFeedSchema.parse(streamsFallback);
   return getServedConfig("streams.json", StreamsFeedSchema, streamsFallback);
 }

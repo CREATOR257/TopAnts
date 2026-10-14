@@ -29,6 +29,7 @@ import {
   steamGrantEndedShown,
 } from "./SteamGrantNotices";
 import { steamSDK } from "./SteamSDK";
+import { isTopAntsOffline } from "./TopAntsMode";
 import {
   MAX_CLAN_TAG_LENGTH,
   MAX_USERNAME_LENGTH,
@@ -335,6 +336,7 @@ export class UsernameInput extends LitElement {
   // value account-level settings sync would later propagate.
   private applyVerifiedPreference() {
     this.verifiedActive =
+      !isTopAntsOffline() &&
       !this.onCrazyGames &&
       verifiedNameOptIn(
         localStorage.getItem(useVerifiedNameKey),
@@ -548,6 +550,7 @@ export class UsernameInput extends LitElement {
   }
 
   public getClanTag(): string | null {
+    if (isTopAntsOffline()) return null;
     return this.clanTag.length >= MIN_CLAN_TAG_LENGTH &&
       this.clanTag.length <= MAX_CLAN_TAG_LENGTH &&
       validateClanTag(this.clanTag).isValid
@@ -591,7 +594,11 @@ export class UsernameInput extends LitElement {
     const tag = this.clanTag;
     this.clanTagOwnershipError = "";
     this.emitValidity();
-    if (tag.length === 0 || !validateClanTag(tag).isValid) {
+    if (
+      isTopAntsOffline() ||
+      tag.length === 0 ||
+      !validateClanTag(tag).isValid
+    ) {
       this.clanCheckPending = false;
       this.clanCheck = Promise.resolve(null);
       return;
@@ -854,6 +861,7 @@ export class UsernameInput extends LitElement {
   // Members pick from their own clans rather than guessing a tag and waiting
   // to be rejected; the free-text field covers everyone else.
   private renderClanControl() {
+    if (isTopAntsOffline()) return null;
     const tag = this.clanTag;
     const invalid = this.clanTagOwnershipError !== "";
     return html`
@@ -1015,6 +1023,7 @@ export class UsernameInput extends LitElement {
   // Name field. Verified play swaps the free-text input for a badge-led chip so
   // the state reads as "this is my account name", not "the input broke".
   private renderNameControl() {
+    if (isTopAntsOffline()) return this.renderNameInput();
     return html`
       ${this.verifiedActive
         ? this.renderVerifiedChip()
@@ -1217,7 +1226,9 @@ export class UsernameInput extends LitElement {
     // must stay blocked until the player puts a name back.
     const trimmedBase = this.baseUsername.trim();
 
-    const clanTagResult = validateClanTag(this.clanTag);
+    const clanTagResult = validateClanTag(
+      isTopAntsOffline() ? "" : this.clanTag,
+    );
     if (!clanTagResult.isValid) {
       this._isValid = false;
       this.validationError = clanTagResult.error ?? "";
@@ -1232,7 +1243,8 @@ export class UsernameInput extends LitElement {
       this._isValid = true;
       this.validationError = "";
       if (!this.onCrazyGames) {
-        localStorage.setItem(clanTagKey, this.getClanTag() ?? "");
+        if (!isTopAntsOffline())
+          localStorage.setItem(clanTagKey, this.getClanTag() ?? "");
       }
       this.emitValidity();
       return;
@@ -1251,7 +1263,8 @@ export class UsernameInput extends LitElement {
           usernameIsGeneratedKey,
           String(this.usernameIsGenerated),
         );
-        localStorage.setItem(clanTagKey, this.getClanTag() ?? "");
+        if (!isTopAntsOffline())
+          localStorage.setItem(clanTagKey, this.getClanTag() ?? "");
       }
       this.validationError = "";
     } else {

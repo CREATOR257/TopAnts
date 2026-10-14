@@ -393,6 +393,8 @@ export class AttackExecution implements Execution {
                 defender.isDisconnected() && this._owner.isOnSameTeam(defender),
             },
       defenderHasDefensePost,
+      attackerLossMultiplier: this._owner.colonyModifiers().attackerLoss,
+      fortificationMultiplier: defender?.colonyModifiers().fortification ?? 1,
       falloutRatio: this.mg.hasFallout(tile)
         ? this.mg.numTilesWithFallout() / this.mg.numLandTiles()
         : null,

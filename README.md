@@ -1,3 +1,19 @@
+# TopAnts: The Living Frontier
+
+This fork adapts OpenFront into an offline ant-versus-termite skirmish, retaining
+its territorial conquest, camera, controls and interface.
+
+After installing the locked dependencies (`npm run inst`, Node 24.15+/npm 12.1+),
+run `npm run offline`, or double-click **Play-TopAnts.cmd** on Windows. Open
+<http://127.0.0.1:9000/> and choose **Offline Skirmish**. Keep the local launcher
+running while playing; no game server, account or internet connection is needed.
+
+The first playable version includes nests, fortifications and four evolutions on
+the original connected **The Box** map. See [implementation notes](docs/TopAnts.md)
+for configuration, test results and deliberate limitations.
+
+The upstream project information and attribution follow.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="proprietary/images/OpenFrontLogoDark.svg">

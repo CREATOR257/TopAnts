@@ -1,3 +1,4 @@
+import { ColonyModifiers, ColonyState } from "./Colony";
 import { GameMap, TileRef } from "./GameMap";
 import {
   Gold,
@@ -27,6 +28,8 @@ export interface PlayerLike {
   troops(): number;
   gold(): Gold;
   units(type: UnitType): readonly UnitLike[];
+  colonyState?(): ColonyState | null;
+  colonyModifiers?(): ColonyModifiers;
 }
 
 export interface UnitLike {

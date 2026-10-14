@@ -40,6 +40,9 @@ export interface AttackLogicInput {
   falloutRatio: number | null;
   /** Tiles on the attack front this tick (plus jitter); fixed for the tick. */
   borderSize: number;
+  /** Cached colony modifiers; absent values preserve the upstream formula. */
+  attackerLossMultiplier?: number;
+  fortificationMultiplier?: number;
 }
 
 export interface AttackLogicResult {
@@ -499,8 +502,10 @@ export class EngineConfig extends Config {
     let { mag, tileCost } = terrainAttackBase(input.terrain);
 
     if (defender !== null && input.defenderHasDefensePost) {
-      mag *= this.defensePostDefenseBonus();
-      tileCost *= this.defensePostSpeedBonus();
+      mag *=
+        this.defensePostDefenseBonus() * (input.fortificationMultiplier ?? 1);
+      tileCost *=
+        this.defensePostSpeedBonus() * (input.fortificationMultiplier ?? 1);
     }
     if (input.falloutRatio !== null) {
       const fallout = this.falloutDefenseModifier(input.falloutRatio);
@@ -575,7 +580,8 @@ export class EngineConfig extends Config {
       LARGE_ATTACKER_SPEED_DEPTH,
     );
     return {
-      attackerTroopLoss,
+      attackerTroopLoss:
+        attackerTroopLoss * (input.attackerLossMultiplier ?? 1),
       defenderTroopLoss,
       tickFraction:
         (speedCost *

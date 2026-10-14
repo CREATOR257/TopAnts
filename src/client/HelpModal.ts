@@ -11,6 +11,7 @@ import { BaseModal } from "./components/BaseModal";
 import "./components/Difficulties";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { Platform } from "./Platform";
+import { isTopAntsOffline } from "./TopAntsMode";
 import { TroubleshootingModal } from "./TroubleshootingModal";
 import { UserSettings } from "./UserSettings";
 
@@ -78,6 +79,34 @@ export class HelpModal extends BaseModal {
 
   protected renderBody() {
     const keybinds = this.keybinds;
+    if (isTopAntsOffline()) {
+      return html`<div class="px-6 py-4 text-white space-y-4 text-sm">
+        <p class="text-gray-300">${translateText("topants.help_intro")}</p>
+        <h2 class="text-xl text-blue-200 font-bold">
+          ${translateText("topants.help_controls_title")}
+        </h2>
+        <p>${translateText("topants.help_controls")}</p>
+        <p>
+          ${this.renderKey(keybinds.groundAttack)}
+          ${translateText("topants.help_attack_key")}
+        </p>
+        <p>
+          ${this.renderKey(keybinds.buildCity)}
+          ${translateText("unit_type.city")} ·
+          ${this.renderKey(keybinds.buildDefensePost)}
+          ${translateText("unit_type.defense_post")}
+        </p>
+        <h2 class="text-xl text-blue-200 font-bold">
+          ${translateText("topants.help_structures_title")}
+        </h2>
+        <p>${translateText("topants.help_structures")}</p>
+        <h2 class="text-xl text-blue-200 font-bold">
+          ${translateText("evolution.title")}
+        </h2>
+        <p>${translateText("topants.help_evolution")}</p>
+        <p class="text-gray-400">${translateText("topants.help_win")}</p>
+      </div>`;
+    }
 
     return html`
       <div

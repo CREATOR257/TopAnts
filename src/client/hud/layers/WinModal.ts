@@ -48,6 +48,7 @@ import {
 } from "../../ProvisionalXpAtDeath";
 import { PlaySoundEffectEvent } from "../../sound/Sounds";
 import { steamSDK } from "../../SteamSDK";
+import { isTopAntsOffline } from "../../TopAntsMode";
 import { SendWinnerEvent } from "../../Transport";
 import { GameView } from "../../view";
 
@@ -397,6 +398,11 @@ export class WinModal extends LitElement implements Controller {
   }
 
   innerHtml() {
+    if (isTopAntsOffline()) {
+      return html`<p class="text-center text-white/80">
+        ${translateText(this.isWin ? "topants.victory" : "topants.defeat")}
+      </p>`;
+    }
     // The Steam desktop build has nothing to wishlist — fall through to the
     // other promos so the box is never empty.
     const canWishlist = !steamSDK.isOnSteam();
@@ -553,6 +559,7 @@ export class WinModal extends LitElement implements Controller {
       this.game.config().gameConfig().rankedType !== undefined;
     this.isVisible = true;
     this.requestUpdate();
+    if (isTopAntsOffline()) return;
     try {
       await this.loadPatternContent();
     } catch (error) {
@@ -588,6 +595,7 @@ export class WinModal extends LitElement implements Controller {
    * ends.
    */
   private async updateXp(gameOver: boolean): Promise<void> {
+    if (isTopAntsOffline()) return;
     if (this.xpPolling) return;
     // Normally here since the game started; tried again should that fetch
     // have failed.
@@ -757,7 +765,8 @@ export class WinModal extends LitElement implements Controller {
   }
 
   init() {
-    if (!this.game.config().isReplay()) loadGameXpPanel();
+    if (!isTopAntsOffline() && !this.game.config().isReplay())
+      loadGameXpPanel();
   }
 
   tick() {

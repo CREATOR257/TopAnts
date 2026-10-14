@@ -30,6 +30,7 @@ import {
   ReplaySpeedChangeEvent,
 } from "./InputHandler";
 import { startSingleplayerHeartbeat } from "./SingleplayerHeartbeat";
+import { isTopAntsOffline } from "./TopAntsMode";
 import {
   defaultReplaySpeedMultiplier,
   ReplaySpeedMultiplier,
@@ -158,7 +159,7 @@ export class LocalServer {
       myClientID: this.lobbyConfig.gameRecord ? undefined : this.clientID,
     } satisfies ServerStartGameMessage);
     // Last, so a start() that throws above leaves no interval behind.
-    if (!this.isReplay) {
+    if (!this.isReplay && !isTopAntsOffline()) {
       this.stopHeartbeat = startSingleplayerHeartbeat(
         this.lobbyConfig.gameStartInfo.gameID,
       );
@@ -298,6 +299,7 @@ export class LocalServer {
   }
 
   private archiveGameRecord(unloading: boolean) {
+    if (isTopAntsOffline()) return;
     if (this.archived || this.archiveInFlight) {
       return;
     }

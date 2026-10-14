@@ -15,11 +15,13 @@ import { TogglePauseIntentEvent } from "../../InputHandler";
 import { PauseGameIntentEvent, SendWinnerEvent } from "../../Transport";
 import { homeHref, showToast, translateText } from "../../Utils";
 import { GameView } from "../../view";
+import { ShowEvolutionMenuEvent } from "./EvolutionMenu";
 import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import { ShowReplayPanelEvent } from "./ReplayPanel";
 import { ShowSettingsModalEvent } from "./SettingsModal";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
 const exitIcon = assetUrl("images/ExitIconWhite.svg");
+const evolutionIcon = assetUrl("images/EvolutionIcon.svg");
 const FastForwardIconSolid = assetUrl("images/FastForwardIconSolidWhite.svg");
 const pauseIcon = assetUrl("images/PauseIconWhite.svg");
 const playIcon = assetUrl("images/PlayIconWhite.svg");
@@ -374,6 +376,19 @@ export class GameRightSidebar extends LitElement implements Controller {
 
         <!-- Buttons -->
         ${this.maybeRenderReplayButtons()}
+        ${this.game.myPlayer()?.colonyState?.() &&
+        this.game.myPlayer()?.isAlive() &&
+        !this.game.inSpawnPhase()
+          ? html`<button
+              type="button"
+              class="cursor-pointer flex items-center gap-1 text-xs font-bold"
+              title=${translateText("evolution.title")}
+              @click=${() => this.eventBus.emit(new ShowEvolutionMenuEvent())}
+            >
+              <img src=${evolutionIcon} alt="" width="20" height="20" />
+              ${translateText("evolution.title")}
+            </button>`
+          : ""}
 
         <div class="cursor-pointer" @click=${this.onSettingsButtonClick}>
           <img src=${settingsIcon} alt="settings" width="20" height="20" />

@@ -1,3 +1,10 @@
+import {
+  ColonyModifiers,
+  ColonyState,
+  ColonyStateSchema,
+  EVOLUTION_IDS,
+  EvolutionId,
+} from "@openfront/engine-api/game/Colony";
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   AllianceInfo,
@@ -33,6 +40,11 @@ import {
 } from "@openfront/engine-api/game/GameUpdates";
 import { ReadonlyTileSet } from "@openfront/engine-api/game/ReadViews";
 import { ClientID } from "@openfront/engine-api/Schemas";
+import {
+  computeColonyModifiers,
+  DEFAULT_COLONY_MODIFIERS,
+  evolutionResearchStatus,
+} from "@openfront/engine-lib/ColonyDefinitions";
 import { andFN, manhattanDistFN } from "@openfront/engine-lib/game/GameMapImpl";
 import { TileSet } from "@openfront/engine-lib/game/TileSet";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
@@ -140,6 +152,8 @@ export class PlayerImpl implements Player {
 
   private _gold: bigint;
   private _troops: bigint;
+  private _colony: ColonyState | null = null;
+  private _colonyModifiers: ColonyModifiers = DEFAULT_COLONY_MODIFIERS;
 
   /** Cumulative ship-trade revenue (arrival credit for src + dst port owners). */
   private _tradeGold: bigint = 0n;
@@ -217,6 +231,45 @@ export class PlayerImpl implements Player {
     this._troops = toInt(startTroops);
     this._gold = mg.config().startingGold(playerInfo);
     this._pseudo_random = new PseudoRandom(simpleHash(this.playerInfo.id));
+    if (mg.config().gameConfig().topAnts) {
+      this._colony = Object.freeze({
+        species:
+          playerInfo.playerType === PlayerType.Human ? "ants" : "termites",
+        evolutions: Object.freeze({
+          brood: 0,
+          capacity: 0,
+          swarm: 0,
+          chambers: 0,
+        }),
+      });
+      this._colonyModifiers = computeColonyModifiers(this._colony);
+    }
+  }
+
+  colonyState(): ColonyState | null {
+    return this._colony;
+  }
+
+  colonyModifiers(): ColonyModifiers {
+    return this._colonyModifiers;
+  }
+
+  researchEvolution(id: EvolutionId): boolean {
+    if (!this.isAlive() || !this.hasSpawned() || this.mg.inSpawnPhase())
+      return false;
+    const status = evolutionResearchStatus(this._colony, id, this._gold);
+    if (!status.available || status.cost === null || this._colony === null)
+      return false;
+    this.removeGold(status.cost);
+    this._colony = Object.freeze({
+      species: this._colony.species,
+      evolutions: Object.freeze({
+        ...this._colony.evolutions,
+        [id]: status.level + 1,
+      }),
+    });
+    this._colonyModifiers = computeColonyModifiers(this._colony);
+    return true;
   }
 
   largestClusterBoundingBox: { min: Cell; max: Cell } | null;
@@ -387,6 +440,7 @@ export class PlayerImpl implements Player {
       team: this.team() ?? undefined,
       smallID: this.smallID(),
       playerType: this.type(),
+      colony: this._colony,
       isAlive: this.isAlive(),
       isDisconnected: this.isDisconnected(),
       killedBy: deathStats?.killedBy ?? null,
@@ -1856,9 +1910,16 @@ export class PlayerImpl implements Player {
   }
 
   hash(): number {
+    const colonyHash =
+      this._colony === null
+        ? 0
+        : simpleHash(
+            `${this._colony.species}:${EVOLUTION_IDS.map((id) => this._colony!.evolutions[id] ?? 0).join(",")}`,
+          );
     return (
       simpleHash(this.id()) * (this.troops() + this.numTilesOwned()) +
-      this._units.reduce((acc, unit) => acc + unit.hash(), 0)
+      this._units.reduce((acc, unit) => acc + unit.hash(), 0) +
+      colonyHash
     );
   }
   toString(): string {
@@ -1973,6 +2034,7 @@ export class PlayerImpl implements Player {
     return {
       smallID: this._smallID,
       info: playerInfoData(this.playerInfo),
+      colony: this._colony,
       team: this._team,
       lastTileChange: this._lastTileChange,
       tileChangeVersion: this._tileChangeVersion,
@@ -2045,6 +2107,14 @@ export class PlayerImpl implements Player {
     this.mg = r.game;
     this._smallID = s.smallID;
     this.playerInfo = r.game.findPlayerInfo(s.info.id) ?? newPlayerInfo(s.info);
+    this._colony =
+      s.colony === null
+        ? null
+        : Object.freeze({
+            species: s.colony.species,
+            evolutions: Object.freeze({ ...s.colony.evolutions }),
+          });
+    this._colonyModifiers = computeColonyModifiers(this._colony);
     this._team = s.team;
     this._lastTileChange = s.lastTileChange;
     this._tileChangeVersion = s.tileChangeVersion;
@@ -2116,10 +2186,12 @@ export class PlayerImpl implements Player {
 
 export const PlayerSnapshot = snapshotType({
   name: "Player",
-  version: 1,
+  version: 2,
+  migrations: { 1: (state) => ({ ...state, colony: null }) },
   schema: z.object({
     smallID: zInt(),
     info: PlayerInfoSchema,
+    colony: ColonyStateSchema.nullable(),
     team: z.string().nullable(),
     lastTileChange: zInt(),
     tileChangeVersion: zInt(),

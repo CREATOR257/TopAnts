@@ -1,3 +1,4 @@
+import { isTopAntsOffline } from "./TopAntsMode";
 import { whenPageIdle } from "./WhenPageIdle";
 
 /**
@@ -39,6 +40,16 @@ const modules: Record<string, () => Promise<unknown>> = {
 
 /** Loads the module that defines `tag`, if it's one loaded on demand. */
 export async function loadModal(tag: string): Promise<void> {
+  if (
+    isTopAntsOffline() &&
+    ![
+      "help-modal",
+      "single-player-modal",
+      "user-setting",
+      "troubleshooting-modal",
+    ].includes(tag)
+  )
+    return;
   await modules[tag]?.();
 }
 
@@ -55,6 +66,13 @@ export function whenModalLoaded(tag: string, open: () => void): void {
 export function prefetchModals(): void {
   // A failed prefetch is left to the open that needs the chunk.
   whenPageIdle(() => {
-    for (const load of Object.values(modules)) void load().catch(() => {});
+    for (const [tag, load] of Object.entries(modules)) {
+      if (
+        isTopAntsOffline() &&
+        !["help-modal", "single-player-modal", "user-setting"].includes(tag)
+      )
+        continue;
+      void load().catch(() => {});
+    }
   });
 }

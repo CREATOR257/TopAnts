@@ -1,4 +1,5 @@
 import { AllPlayersStats, ClientID, Winner } from "../Schemas";
+import { ColonyState } from "./Colony";
 import { TileRef } from "./GameMap";
 import {
   EmojiMessage,
@@ -246,6 +247,7 @@ export interface PlayerUpdate {
   team?: Team;
   smallID?: number;
   playerType?: PlayerType;
+  colony?: ColonyState | null;
   isAlive?: boolean;
   isDisconnected?: boolean;
   killedBy?: ClientID | null;

@@ -6,7 +6,11 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <% if (typeof topAntsOffline !== "undefined" && topAntsOffline) { %>
+    <title data-i18n="topants.title">TopAnts: The Living Frontier</title>
+    <% } else { %>
     <title data-i18n="main.title">OpenFront (ALPHA)</title>
+    <% } %>
     <link rel="manifest" href="<%- manifestHref %>" />
     <link rel="icon" type="image/svg+xml" href="<%- faviconHref %>" />
 
@@ -168,6 +172,9 @@
       a value and the line still emits.
     -->
     <script>
+      <% if (typeof topAntsOffline !== "undefined" && topAntsOffline) { %>
+      document.documentElement.classList.add("topants-offline");
+      <% } %>
       window.BOOTSTRAP_CONFIG = {
         gitCommit: <%- gitCommit %>,
         assetManifest: <%- assetManifest %>,
@@ -200,6 +207,7 @@
       );
     </script>
 
+    <% if (typeof topAntsOffline === "undefined" || !topAntsOffline) { %>
     <!-- CrazyGames SDK -->
     <script
       src="https://sdk.crazygames.com/crazygames-sdk-v3.js"
@@ -255,6 +263,32 @@
 
       gtag("config", "G-WQGQQ8RDN4");
     </script>
+    <% } %> <% if (typeof topAntsOffline !== "undefined" && topAntsOffline) { %>
+    <style>
+      .topants-offline [data-page="page-item-store"],
+      .topants-offline [data-page="page-inventory"],
+      .topants-offline [data-page="page-leaderboard"],
+      .topants-offline [data-page="page-clan"],
+      .topants-offline [data-page="page-account"],
+      .topants-offline [data-page="page-news"],
+      .topants-offline [data-page="page-ranked"],
+      .topants-offline nav-account-menu,
+      .topants-offline #nav-account-button,
+      .topants-offline #clan-tag-button,
+      .topants-offline .use-verified-name,
+      .topants-offline news-box,
+      .topants-offline streaming-now,
+      .topants-offline featured-stream,
+      .topants-offline homepage-promos,
+      .topants-offline steam-wishlist,
+      .topants-offline steam-wishlist-button,
+      .topants-offline in-game-promo,
+      .topants-offline marketing-consent-toast,
+      .topants-offline purchase-nudge-modal {
+        display: none !important;
+      }
+    </style>
+    <% } %>
   </head>
 
   <body
@@ -591,13 +625,13 @@
       });
     </script>
 
+    <% if (typeof topAntsOffline === "undefined" || !topAntsOffline) { %>
     <!-- Analytics -->
     <script
       defer
       src="https://static.cloudflareinsights.com/beacon.min.js"
       data-cf-beacon='{"token": "03d93e6fefb349c28ee69b408fa25a13"}'
     ></script>
-    <script type="module" src="/src/client/Main.ts"></script>
     <footer>
       <script
         data-cfasync="false"
@@ -605,5 +639,7 @@
         src="//cdn.intergient.com/1025558/75940/ramp.js"
       ></script>
     </footer>
+    <% } %>
+    <script type="module" src="/src/client/Main.ts"></script>
   </body>
 </html>

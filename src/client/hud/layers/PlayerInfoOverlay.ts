@@ -45,7 +45,7 @@ import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import { CloseRadialMenuEvent } from "./RadialMenu";
 import "./RelationSmiley";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
-const soldierIconAquarius = assetUrl("images/SoldierIconAquarius.svg");
+const soldierIconAquarius = assetUrl("images/InsectIcon.svg");
 const allianceIcon = assetUrl("images/AllianceIcon.svg");
 const traitorIcon = assetUrl("images/TraitorIcon.svg");
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
@@ -55,13 +55,13 @@ const requestAllianceIcon = assetUrl("images/AllianceIconWhite.svg");
 const breakAllianceIcon = assetUrl("images/TraitorIconWhite.svg");
 const targetIcon = assetUrl("images/TargetIconWhite.svg");
 const boatIcon = assetUrl("images/BoatIconWhite.svg");
-const cityIcon = assetUrl("images/CityIconWhite.svg");
+const cityIcon = assetUrl("images/ColonyNestIcon.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
-const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
+const goldCoinIcon = assetUrl("images/NutrientsIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samLauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
-const soldierIcon = assetUrl("images/SoldierIcon.svg");
+const soldierIcon = assetUrl("images/InsectIcon.svg");
 
 function euclideanDistWorld(
   coord: { x: number; y: number },
@@ -541,6 +541,8 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
         playerType = translateText("player_type.player");
         break;
     }
+    const colony = player.colonyState?.();
+    if (colony) playerType = translateText(`species.${colony.species}.name`);
     const clanTag = this.game.teamClanTag(player.team());
     const playerTeam = getTranslatedPlayerTeamLabel(player.team(), clanTag);
 

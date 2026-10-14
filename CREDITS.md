@@ -5,6 +5,15 @@
 OpenFront is licensed under AGPL-3.0.  
 See [Contributors](https://github.com/openfrontio/OpenFrontIO/graphs/contributors) for code contributors.
 
+### TopAnts modifications
+
+TopAnts: The Living Frontier is a modified OpenFront game maintained in
+[CREATOR257/TopAnts](https://github.com/CREATOR257/TopAnts). The territorial engine,
+renderer, controls and interface are derived from OpenFront and its contributors.
+TopAnts code remains AGPL-3.0. Original TopAnts vector branding, colony/insect/nutrient
+icons and the insect structure atlas in `resources/` use CC BY-SA 4.0, as described
+in LICENSE-ASSETS. The offline build excludes the assets in `proprietary/`.
+
 ## Map Data
 
 ### OpenStreetMap

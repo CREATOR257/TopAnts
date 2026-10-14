@@ -4,6 +4,7 @@ import { customElement, state } from "lit/decorators.js";
 import { desktopSteamLocale } from "./DesktopShell";
 import "./LanguageModal";
 import { LanguageModal } from "./LanguageModal";
+import { isTopAntsOffline } from "./TopAntsMode";
 import { formatDebugTranslation } from "./Utils";
 
 import en from "../../resources/lang/en.json";
@@ -126,7 +127,10 @@ export class LangSelector extends LitElement {
     // changes their Steam language sees the game follow.
     const browserLocale = this.defaultLocale();
     const savedLang = localStorage.getItem("lang");
-    const userLang = this.getClosestSupportedLang(savedLang ?? browserLocale);
+    // Only the English insect terminology is implemented in this milestone.
+    const userLang = isTopAntsOffline()
+      ? "en"
+      : this.getClosestSupportedLang(savedLang ?? browserLocale);
 
     const [defaultTranslations, translations] = await Promise.all([
       this.loadLanguage("en"),
@@ -236,6 +240,7 @@ export class LangSelector extends LitElement {
   }
 
   private async changeLanguage(lang: string) {
+    if (isTopAntsOffline()) return;
     localStorage.setItem("lang", lang);
     this.translations = await this.loadLanguage(lang);
     this.currentLang = lang;
@@ -297,10 +302,15 @@ export class LangSelector extends LitElement {
       "tutorial-panel",
     ];
 
-    document.title = this.translateText("main.title") ?? document.title;
+    document.title =
+      this.translateText(isTopAntsOffline() ? "topants.title" : "main.title") ??
+      document.title;
 
     document.querySelectorAll("[data-i18n]").forEach((element) => {
-      const key = element.getAttribute("data-i18n");
+      const key =
+        isTopAntsOffline() && element.tagName === "TITLE"
+          ? "topants.title"
+          : element.getAttribute("data-i18n");
       if (key === null) return;
       const text = this.translateText(key);
       if (text === null) {
@@ -367,6 +377,7 @@ export class LangSelector extends LitElement {
   }
 
   private async openModal() {
+    if (isTopAntsOffline()) return;
     this.debugMode = this.debugKeyPressed;
     await this.loadLanguageList();
 
@@ -388,7 +399,7 @@ export class LangSelector extends LitElement {
   }
 
   render() {
-    if (!this.isVisible) {
+    if (isTopAntsOffline() || !this.isVisible) {
       return html``;
     }
     const currentLang =

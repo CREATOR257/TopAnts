@@ -181,6 +181,7 @@ function randomWorkerCreateProxy(numWorkers: number): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const isProduction = mode === "production";
+  const topAntsOffline = mode !== "test" && env.TOPANTS_OFFLINE === "true";
   // Dev identity: the same INSTANCE_LETTER / NUM_WORKERS defaults the dev
   // server boots with (ServerEnv), so the dev-served index.html carries the
   // one-entry map production RenderHtml injects. The proxy below needs the
@@ -207,12 +208,16 @@ export default defineConfig(({ mode }) => {
   });
   const resourcesDir = getResourcesDir(__dirname);
   const proprietaryDir = getProprietaryDir(__dirname);
-  const sourceDirs = [resourcesDir, proprietaryDir];
+  // TopAnts uses the open assets and its own branding, without proprietary overrides.
+  const sourceDirs = topAntsOffline
+    ? [resourcesDir]
+    : [resourcesDir, proprietaryDir];
   const assetManifest: AssetManifest = isProduction
     ? buildPublicAssetManifest(sourceDirs)
     : {};
-  const cdnBase = env.CDN_BASE ?? "";
+  const cdnBase = topAntsOffline ? "" : (env.CDN_BASE ?? "");
   const htmlAssetData = {
+    topAntsOffline,
     assetManifest: JSON.stringify(assetManifest),
     cdnBase: JSON.stringify(cdnBase),
     gameEnv: JSON.stringify(env.GAME_ENV ?? "dev"),
@@ -229,23 +234,33 @@ export default defineConfig(({ mode }) => {
       : undefined,
     instanceId: JSON.stringify(env.INSTANCE_ID ?? "DEV_ID"),
     manifestHref: buildAssetUrl("manifest.json", assetManifest, cdnBase),
-    faviconHref: buildAssetUrl("images/Favicon.svg", assetManifest, cdnBase),
+    faviconHref: buildAssetUrl(
+      topAntsOffline ? "images/TopAntsLogo.svg" : "images/Favicon.svg",
+      assetManifest,
+      cdnBase,
+    ),
     gameplayScreenshotUrl: buildAssetUrl(
       "images/GameplayScreenshot.png",
       assetManifest,
       cdnBase,
     ),
     backgroundImageUrl: buildAssetUrl(
-      "images/background.webp",
+      topAntsOffline
+        ? "images/TopAntsBackground.svg"
+        : "images/background.webp",
       assetManifest,
       cdnBase,
     ),
     desktopLogoImageUrl: buildAssetUrl(
-      "images/OpenFront.png",
+      topAntsOffline ? "images/TopAntsLogo.svg" : "images/OpenFront.png",
       assetManifest,
       cdnBase,
     ),
-    mobileLogoImageUrl: buildAssetUrl("images/OF.png", assetManifest, cdnBase),
+    mobileLogoImageUrl: buildAssetUrl(
+      topAntsOffline ? "images/TopAntsLogo.svg" : "images/OF.png",
+      assetManifest,
+      cdnBase,
+    ),
   };
 
   // Vite's HTML transform replaces the source <script src="/src/client/Main.ts">
@@ -284,7 +299,8 @@ export default defineConfig(({ mode }) => {
         if (!fileName.startsWith("assets/")) continue;
         assetManifest[fileName] = `/${fileName}`;
       }
-      writePublicAssetManifest(outDir, assetManifest);
+      // Offline HTML/bundles already embed the manifest; no game server reads it.
+      if (!topAntsOffline) writePublicAssetManifest(outDir, assetManifest);
     },
   });
 
@@ -390,12 +406,16 @@ export default defineConfig(({ mode }) => {
       ...(!isProduction
         ? [
             serveRootPublicDir(getPublicDir(resourcesDir)),
-            serveProprietaryDir(proprietaryDir, resourcesDir),
-            randomWorkerCreateProxy(devNumWorkers),
-            steamLinkAliasRedirect(),
+            ...(!topAntsOffline
+              ? [
+                  serveProprietaryDir(proprietaryDir, resourcesDir),
+                  randomWorkerCreateProxy(devNumWorkers),
+                  steamLinkAliasRedirect(),
+                ]
+              : []),
           ]
         : []),
-      ...(isProduction
+      ...(isProduction && !topAntsOffline
         ? []
         : [
             createHtmlPlugin({
@@ -411,12 +431,16 @@ export default defineConfig(({ mode }) => {
             }),
           ]),
       ...(isProduction
-        ? [injectCdnBaseTemplate(), syncHashedPublicAssets()]
+        ? [
+            ...(!topAntsOffline ? [injectCdnBaseTemplate()] : []),
+            syncHashedPublicAssets(),
+          ]
         : []),
       tailwindcss(),
     ],
 
     define: {
+      "process.env.TOPANTS_OFFLINE": JSON.stringify(String(topAntsOffline)),
       __ASSET_MANIFEST__: JSON.stringify(assetManifest),
       "process.env.WEBSOCKET_URL": JSON.stringify(
         isProduction ? "" : "localhost:3000",
@@ -463,36 +487,38 @@ export default defineConfig(({ mode }) => {
       host: process.env.VITE_HOST === "lan",
       // Automatically open the browser when the server starts
       open: process.env.SKIP_BROWSER_OPEN !== "true",
-      proxy: {
-        "/lobbies": {
-          target: "ws://localhost:3000",
-          ws: true,
-          changeOrigin: true,
-        },
-        // Worker proxies
-        "/w0": {
-          target: "ws://localhost:3001",
-          ws: true,
-          secure: false,
-          changeOrigin: true,
-          bypass: (req) => devGameHtmlBypass(req),
-          rewrite: (path) => path.replace(/^\/w0/, ""),
-        },
-        "/w1": {
-          target: "ws://localhost:3002",
-          ws: true,
-          secure: false,
-          changeOrigin: true,
-          bypass: (req) => devGameHtmlBypass(req),
-          rewrite: (path) => path.replace(/^\/w1/, ""),
-        },
-        // API proxies
-        "/api": {
-          target: "http://localhost:3000",
-          changeOrigin: true,
-          secure: false,
-        },
-      },
+      proxy: topAntsOffline
+        ? undefined
+        : {
+            "/lobbies": {
+              target: "ws://localhost:3000",
+              ws: true,
+              changeOrigin: true,
+            },
+            // Worker proxies
+            "/w0": {
+              target: "ws://localhost:3001",
+              ws: true,
+              secure: false,
+              changeOrigin: true,
+              bypass: (req) => devGameHtmlBypass(req),
+              rewrite: (path) => path.replace(/^\/w0/, ""),
+            },
+            "/w1": {
+              target: "ws://localhost:3002",
+              ws: true,
+              secure: false,
+              changeOrigin: true,
+              bypass: (req) => devGameHtmlBypass(req),
+              rewrite: (path) => path.replace(/^\/w1/, ""),
+            },
+            // API proxies
+            "/api": {
+              target: "http://localhost:3000",
+              changeOrigin: true,
+              secure: false,
+            },
+          },
     },
   };
 });

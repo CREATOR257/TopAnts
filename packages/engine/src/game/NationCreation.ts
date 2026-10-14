@@ -35,6 +35,19 @@ export function createNationsForGame(
   numHumans: number,
   random: PseudoRandom,
 ): Nation[] {
+  if (gameStart.config.topAnts) {
+    return [
+      new Nation(
+        undefined,
+        new PlayerInfo(
+          "Termite Colony",
+          PlayerType.Nation,
+          null,
+          random.nextID(),
+        ),
+      ),
+    ];
+  }
   const toNation = (n: ManifestNation): Nation =>
     new Nation(
       n.coordinates !== undefined

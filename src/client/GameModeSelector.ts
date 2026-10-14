@@ -40,6 +40,7 @@ import {
   type BackendReachabilityDetail,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
+import { isTopAntsOffline } from "./TopAntsMode";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import {
@@ -556,6 +557,7 @@ export class GameModeSelector extends LitElement {
   }
 
   private openLobbyFeed(refreshList = false) {
+    if (isTopAntsOffline()) return;
     this.feedWanted = true;
     this.feedGaveUp = false;
     if (lobbyFeedSuspended(this.desktopSessionState)) {
@@ -648,6 +650,29 @@ export class GameModeSelector extends LitElement {
   }
 
   render() {
+    if (isTopAntsOffline()) {
+      return html`<div
+        class="flex flex-col gap-4 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0"
+      >
+        <p class="text-white/60 text-sm text-center">
+          ${translateText("topants.skirmish_description")}
+        </p>
+        <div class="h-14">
+          ${this.renderSmallActionCard(
+            translateText("topants.offline_skirmish"),
+            this.openSinglePlayerModal,
+            PRIMARY_ACTION,
+          )}
+        </div>
+        <div class="h-14">
+          ${this.renderSmallActionCard(
+            translateText("main.tutorial"),
+            this.startTutorial,
+            TUTORIAL_ACTION,
+          )}
+        </div>
+      </div>`;
+    }
     const ffa = this.lobbies?.games?.["ffa"]?.[0];
     const teams = this.lobbies?.games?.["team"]?.[0];
     const special = this.lobbies?.games?.["special"]?.[0];

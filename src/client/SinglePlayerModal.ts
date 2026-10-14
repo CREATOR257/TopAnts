@@ -30,6 +30,8 @@ import { GameStartingModal } from "./GameStartingModal";
 import { showInGameAlert } from "./InGameModal";
 import { JoinLobbyEvent } from "./Main";
 import { fallbackPlayerName, ResolvedPlayerName } from "./PlayerName";
+import { isTopAntsOffline } from "./TopAntsMode";
+import { topAntsDefaultMap, topAntsSkirmishMaps } from "./TopAntsSkirmish";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import { UserSettings } from "./UserSettings";
@@ -96,9 +98,9 @@ type StartPreparation = {
 };
 
 const DEFAULT_OPTIONS = {
-  selectedMap: GameMapType.World,
+  selectedMap: isTopAntsOffline() ? topAntsDefaultMap : GameMapType.World,
   selectedDifficulty: Difficulty.Easy,
-  bots: 400,
+  bots: isTopAntsOffline() ? 0 : 400,
   infiniteGold: false,
   infiniteTroops: false,
   compactMap: false,
@@ -172,8 +174,8 @@ export class SinglePlayerModal extends BaseModal {
   @state() private selectedMap: GameMapType = DEFAULT_OPTIONS.selectedMap;
   @state() private selectedDifficulty: Difficulty =
     DEFAULT_OPTIONS.selectedDifficulty;
-  @state() private nations: number = 0;
-  @state() private defaultNationCount: number = 0;
+  @state() private nations: number = isTopAntsOffline() ? 1 : 0;
+  @state() private defaultNationCount: number = isTopAntsOffline() ? 1 : 0;
   @state() private bots: number = DEFAULT_OPTIONS.bots;
   @state() private infiniteGold: boolean = DEFAULT_OPTIONS.infiniteGold;
   @state() private infiniteTroops: boolean = DEFAULT_OPTIONS.infiniteTroops;
@@ -332,29 +334,36 @@ export class SinglePlayerModal extends BaseModal {
 
   protected renderHeaderSlot() {
     return modalHeader({
-      title: translateText("main.solo") || "Solo",
+      title:
+        translateText(
+          isTopAntsOffline() ? "topants.offline_skirmish" : "main.solo",
+        ) || "Solo",
       onBack: () => this.close(),
       ariaLabel: translateText("common.back"),
-      rightContent: responseHasLinkedIdentity(this.userMeResponse)
-        ? html`<button
-              @click=${this.toggleAchievements}
-              class="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all shrink-0 ${this
-                .showAchievements
-                ? "bg-yellow-500/10 border-yellow-500/30 text-yellow-400"
-                : "text-white/60"}"
-            >
-              <img
-                src=${assetUrl("images/MedalIconWhite.svg")}
-                class="w-4 h-4 opacity-80 shrink-0"
-                style="${this.showAchievements ? "" : "filter: grayscale(1);"}"
-              />
-              <span
-                class="text-xs font-bold uppercase tracking-wider whitespace-nowrap"
-                >${translateText("single_modal.toggle_achievements")}</span
+      rightContent: isTopAntsOffline()
+        ? undefined
+        : responseHasLinkedIdentity(this.userMeResponse)
+          ? html`<button
+                @click=${this.toggleAchievements}
+                class="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all shrink-0 ${this
+                  .showAchievements
+                  ? "bg-yellow-500/10 border-yellow-500/30 text-yellow-400"
+                  : "text-white/60"}"
               >
-            </button>
-            ${this.showAchievements ? this.renderMedalOverview() : null}`
-        : this.renderNotLoggedInBanner(),
+                <img
+                  src=${assetUrl("images/MedalIconWhite.svg")}
+                  class="w-4 h-4 opacity-80 shrink-0"
+                  style="${this.showAchievements
+                    ? ""
+                    : "filter: grayscale(1);"}"
+                />
+                <span
+                  class="text-xs font-bold uppercase tracking-wider whitespace-nowrap"
+                  >${translateText("single_modal.toggle_achievements")}</span
+                >
+              </button>
+              ${this.showAchievements ? this.renderMedalOverview() : null}`
+          : this.renderNotLoggedInBanner(),
     });
   }
 
@@ -492,6 +501,11 @@ export class SinglePlayerModal extends BaseModal {
         <div
           class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 pt-4 pb-6 mr-1 mx-auto w-full max-w-5xl"
         >
+          ${isTopAntsOffline()
+            ? html`<p class="mb-4 text-sm text-white/60">
+                ${translateText("topants.land_maps")}
+              </p>`
+            : null}
           <game-config-settings
             class="block"
             .sectionGapClass=${"space-y-6"}
@@ -677,8 +691,8 @@ export class SinglePlayerModal extends BaseModal {
     this.gameMode = DEFAULT_OPTIONS.gameMode;
     this.useRandomMap = DEFAULT_OPTIONS.useRandomMap;
     this.bots = DEFAULT_OPTIONS.bots;
-    this.nations = 0;
-    this.defaultNationCount = 0;
+    this.nations = isTopAntsOffline() ? 1 : 0;
+    this.defaultNationCount = isTopAntsOffline() ? 1 : 0;
     this.infiniteGold = DEFAULT_OPTIONS.infiniteGold;
     this.infiniteTroops = DEFAULT_OPTIONS.infiniteTroops;
     this.compactMap = DEFAULT_OPTIONS.compactMap;
@@ -713,6 +727,10 @@ export class SinglePlayerModal extends BaseModal {
   }
 
   private handleSelectRandomMap() {
+    if (isTopAntsOffline()) {
+      this.handleMapSelection(topAntsDefaultMap);
+      return;
+    }
     this.useRandomMap = true;
     this.selectedMap = getRandomMapType();
     void this.loadNationCount();
@@ -723,6 +741,7 @@ export class SinglePlayerModal extends BaseModal {
   };
 
   private handleMapSelection(value: GameMapType) {
+    if (isTopAntsOffline() && !topAntsSkirmishMaps.includes(value)) return;
     this.selectedMap = value;
     this.useRandomMap = false;
     void this.loadNationCount();
@@ -984,6 +1003,7 @@ export class SinglePlayerModal extends BaseModal {
     usernameInput: UsernameInput | null,
   ): Promise<StartPreparation> {
     const nameNow = () => usernameInput?.resolvedName() ?? fallbackPlayerName();
+    if (isTopAntsOffline()) return { resolvedName: nameNow(), cosmetics: {} };
 
     const prepared = await withDeadline(
       (async (): Promise<StartPreparation> => {
@@ -1035,6 +1055,7 @@ export class SinglePlayerModal extends BaseModal {
    * immediately.
    */
   private awaitMidgameAd(): Promise<void> {
+    if (isTopAntsOffline()) return Promise.resolve();
     return withDeadline(
       crazyGamesSDK.requestMidgameAd(),
       MIDGAME_AD_DEADLINE_MS,
@@ -1194,6 +1215,31 @@ export class SinglePlayerModal extends BaseModal {
                       },
                     }
                   : {}),
+                ...(isTopAntsOffline()
+                  ? {
+                      topAnts: true,
+                      gameMap: topAntsSkirmishMaps.includes(this.selectedMap)
+                        ? this.selectedMap
+                        : topAntsDefaultMap,
+                      gameMapSize: GameMapSize.Normal,
+                      gameMode: GameMode.FFA,
+                      bots: 0,
+                      nations: 1,
+                      infiniteGold: false,
+                      infiniteTroops: false,
+                      instantBuild: false,
+                      randomSpawn: false,
+                      donateGold: false,
+                      donateTroops: false,
+                      disabledUnits: [],
+                      waterNukes: false,
+                      doomsdayClock: {
+                        enabled: false,
+                        speed: "normal" as const,
+                      },
+                      overtime: { enabled: false },
+                    }
+                  : {}),
               },
               lobbyCreatedAt: Date.now(), // ms; server should be authoritative in MP
             },
@@ -1225,6 +1271,11 @@ export class SinglePlayerModal extends BaseModal {
   }
 
   private async loadNationCount() {
+    if (isTopAntsOffline()) {
+      this.nations = 1;
+      this.defaultNationCount = 1;
+      return;
+    }
     const currentMap = this.selectedMap;
     try {
       const mapData = this.mapLoader.getMapData(currentMap);

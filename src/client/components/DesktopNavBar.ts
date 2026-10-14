@@ -1,6 +1,7 @@
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
+import { isTopAntsOffline } from "../TopAntsMode";
 import "./NavAccountMenu";
 import { NavNotificationsController } from "./NavNotificationsController";
 import "./NavUtilityIcons";
@@ -58,8 +59,12 @@ export class DesktopNavBar extends LitElement {
           <div class="h-8">
             <img
               class="block h-full aspect-[1364/259]"
-              src=${assetUrl("images/OpenFrontLogo.svg")}
-              alt="OpenFront"
+              src=${assetUrl(
+                isTopAntsOffline()
+                  ? "images/TopAntsLogo.svg"
+                  : "images/OpenFrontLogo.svg",
+              )}
+              alt=${isTopAntsOffline() ? "TopAnts" : "OpenFront"}
             />
           </div>
           <div

@@ -43,6 +43,7 @@ import {
   startPurchase,
 } from "./Payments";
 import { STEAM_TIER_CHANGE_IN_APP } from "./SubscriptionPolicy";
+import { isTopAntsOffline } from "./TopAntsMode";
 import { UserSettings } from "./UserSettings";
 import { translateText } from "./Utils";
 
@@ -871,6 +872,7 @@ export function cosmeticsJsonUrl(): string {
 }
 
 export async function fetchCosmetics(): Promise<Cosmetics | null> {
+  if (isTopAntsOffline()) return null;
   if (__cosmetics !== null) {
     return __cosmetics;
   }
@@ -1437,6 +1439,7 @@ export function resolvedToPlayerPattern(
 export async function getPlayerCosmeticsRefs(
   opts: { verified?: boolean } = {},
 ): Promise<PlayerCosmeticRefs> {
+  if (isTopAntsOffline()) return {};
   const userSettings = new UserSettings();
   // Resolve the profile first: getUserMe activates the per-player cosmetics
   // scope (UserSettings.setPlayerId), which must happen before selections are
@@ -1591,6 +1594,7 @@ export async function getPlayerCosmeticsRefs(
 export async function getPlayerCosmetics(
   opts: { verified?: boolean } = {},
 ): Promise<PlayerCosmetics> {
+  if (isTopAntsOffline()) return {};
   const refs = await getPlayerCosmeticsRefs(opts);
   const cosmetics = await fetchCosmetics();
 

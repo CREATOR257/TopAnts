@@ -129,6 +129,7 @@ import { steamSDK } from "./SteamSDK";
 import type { StoreModal } from "./Store";
 import { initTelemetry } from "./Telemetry";
 import type { TokenLoginModal } from "./TokenLoginModal";
+import { isTopAntsOffline } from "./TopAntsMode";
 import {
   requestTurnstileToken,
   resolveTurnstileToken,
@@ -419,9 +420,12 @@ class Client {
     ]).then(
       ([{ audioMixer, initAudioMixer }, { startMenuMusic }]) => {
         if (audioMixer() === null) {
-          startMenuMusic(initAudioMixer(this.userSettings), {
-            gameInProgress: this.menuTornDown,
-          });
+          const mixer = initAudioMixer(this.userSettings);
+          if (!isTopAntsOffline()) {
+            startMenuMusic(mixer, {
+              gameInProgress: this.menuTornDown,
+            });
+          }
         }
       },
       (err) => console.error("Menu audio failed to load:", err),
@@ -444,7 +448,7 @@ class Client {
       lapseMarker = localStorage.getItem(LAPSE_NOTICE_KEY);
     };
 
-    crazyGamesSDK.maybeInit();
+    if (!isTopAntsOffline()) crazyGamesSDK.maybeInit();
 
     // Every exit from a game (win screen, in-game quit, popstate) navigates to
     // "/" and re-runs this, so announcing the menu here also covers "returned
@@ -517,7 +521,7 @@ class Client {
     // can click Join or Create the list is already known and the click
     // never waits on a fetch (docs/MultiServer.md, "Server list v2"). It
     // never throws and keeps itself alive with a heartbeat afterwards.
-    startServerListPolling();
+    if (!isTopAntsOffline()) startServerListPolling();
 
     // Prefetch turnstile token so it is available when the user joins a lobby.
     // Desktop (Steam) has no Turnstile script and is server-side exempt, so
@@ -527,7 +531,9 @@ class Client {
     // so rendering the widget there just fails — and replays never
     // send a token anyway (see getTurnstileToken below).
     const turnstilePrefetch =
-      isDesktopShell() || isReplayShellHost(window.location.hostname)
+      isTopAntsOffline() ||
+      isDesktopShell() ||
+      isReplayShellHost(window.location.hostname)
         ? null
         : getTurnstileToken();
     // A prefetch that fails is not an error anyone has asked about yet: the
@@ -541,12 +547,14 @@ class Client {
     await customElements.whenDefined("mobile-nav-bar");
     await customElements.whenDefined("desktop-nav-bar");
 
-    const openFrontFont = new FontFace(
-      "OpenFront",
-      `url(${assetUrl("fonts/OpenFront.ttf")})`,
-    );
-    document.fonts.add(openFrontFont);
-    openFrontFont.load().catch(() => {});
+    if (!isTopAntsOffline()) {
+      const openFrontFont = new FontFace(
+        "OpenFront",
+        `url(${assetUrl("fonts/OpenFront.ttf")})`,
+      );
+      document.fonts.add(openFrontFont);
+      openFrontFont.load().catch(() => {});
+    }
 
     // The tagged version only, so a player's version reads the same across web
     // and Steam. The build's full identity -- the commit on an untagged build,
@@ -741,7 +749,10 @@ class Client {
       const isAdFree =
         userMeResponse !== false && userMeResponse.player?.adfree === true;
       window.adsEnabled =
-        !isAdFree && !crazyGamesSDK.isOnCrazyGames() && !isDesktopShell();
+        !isTopAntsOffline() &&
+        !isAdFree &&
+        !crazyGamesSDK.isOnCrazyGames() &&
+        !isDesktopShell();
       // Ad-eligible users only: paid/adfree users must never load Admiral (its
       // adblock popup fires autonomously once the payload runs). Start watching
       // adblock state; once a blocker is ever detected the in-game ad is
@@ -1335,6 +1346,10 @@ class Client {
   }
 
   private async handleUrl() {
+    if (isTopAntsOffline()) {
+      modalRouter.routeFromHash();
+      return;
+    }
     // Check if CrazyGames SDK is enabled first (no hash needed in CrazyGames)
     if (crazyGamesSDK.isOnCrazyGames()) {
       const lobbyId = await crazyGamesSDK.getInviteGameId();
@@ -1698,6 +1713,7 @@ class Client {
 
   private async handleJoinLobby(event: CustomEvent<JoinLobbyEvent>) {
     const lobby = event.detail;
+    if (isTopAntsOffline() && lobby.source !== "singleplayer") return;
     if (this.usernameInput && !this.usernameInput.canPlay()) {
       // The singleplayer modal shows the starting overlay before dispatching
       // join-lobby; a refused join must release it or it stays over the menu.
@@ -1773,7 +1789,7 @@ class Client {
       });
     }
     // Only update URL immediately for private lobbies, not public ones
-    if (lobby.source !== "public") {
+    if (!isTopAntsOffline() && lobby.source !== "public") {
       this.updateJoinUrlForShare(lobby.gameID);
     }
     // Singleplayer runs entirely locally, and the session is only used here
@@ -1782,7 +1798,7 @@ class Client {
     // local game (offline on Steam it waits out the 5s ticket timeout):
     // read the cached JWT and refresh in the background instead.
     const isSingleplayer = lobby.source === "singleplayer";
-    if (isSingleplayer) {
+    if (isSingleplayer && !isTopAntsOffline()) {
       void userAuth();
     }
     const auth = await userAuth(!isSingleplayer);
@@ -1904,7 +1920,9 @@ class Client {
       setInGameSignal(true);
 
       const lobbyIdHidden = !this.userSettings.lobbyIdVisibility();
-      if (isReplayShellHost(window.location.hostname)) {
+      if (isTopAntsOffline()) {
+        history.pushState(null, "", `${window.location.pathname}#skirmish`);
+      } else if (isReplayShellHost(window.location.hostname)) {
         // Keep the canonical replay URL (replay.<domain>/<gameId>): the
         // /game/<id> shape and the #refresh trampoline only exist on the
         // game-server origin, so rewriting here would leave a URL that 404s
@@ -2191,6 +2209,7 @@ class Client {
     lobby: JoinLobbyEvent,
   ): Promise<string | null> {
     if (
+      isTopAntsOffline() ||
       ClientEnv.env() === GameEnv.Dev ||
       isDesktopShell() ||
       // Single-player and replays: no server to verify a token against (and
@@ -2232,7 +2251,7 @@ const hideCrazyGamesElements = () => {
 const bootstrap = () => {
   // First, so the error hooks are in place for everything below. No-op
   // without a collector URL (see Telemetry.ts); never awaited.
-  void initTelemetry();
+  if (!isTopAntsOffline()) void initTelemetry();
 
   // Prevent Safari's page-level pinch-zoom, which ignores `user-scalable=no`
   // on iOS and can softlock the HUD. See issue #2330.

@@ -1,6 +1,7 @@
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
+import { isTopAntsOffline } from "../TopAntsMode";
 import { NavNotificationsController } from "./NavNotificationsController";
 
 const MOBILE_ITEM =
@@ -86,8 +87,12 @@ export class MobileNavBar extends LitElement {
         >
           <div class="flex flex-col items-center gap-1">
             <img
-              src=${assetUrl("images/OpenFrontLogo.svg")}
-              alt="OpenFront"
+              src=${assetUrl(
+                isTopAntsOffline()
+                  ? "images/TopAntsLogo.svg"
+                  : "images/OpenFrontLogo.svg",
+              )}
+              alt=${isTopAntsOffline() ? "TopAnts" : "OpenFront"}
               class="w-auto h-auto max-w-[220px] max-h-[4.5rem]"
             />
             <div

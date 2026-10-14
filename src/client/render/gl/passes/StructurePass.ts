@@ -2,7 +2,8 @@
  * StructurePass — GPU-rendered structures with icon sprites.
  *
  * Renders a filled circle in player color with a white icon overlay,
- * sampled from a pre-built 6-column sprite atlas (generate-sprite-atlases.mjs).
+ * sampled from a six-column icon atlas. TopAnts retains the column order and
+ * leaves unsupported structure columns transparent.
  *
  * Two LODs based on zoom:
  *   - zoom > 0.5: full icon with circle background
@@ -36,7 +37,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import structureFragSrc from "../shaders/structure/structure.frag.glsl?raw";
 import structureVertSrc from "../shaders/structure/structure.vert.glsl?raw";
 
-const iconAtlasUrl = assetUrl("atlases/icon-atlas.png");
+const iconAtlasUrl = assetUrl("atlases/topants-icon-atlas.svg");
 
 // ---------------------------------------------------------------------------
 // Constants

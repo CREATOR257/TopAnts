@@ -1,4 +1,8 @@
 import { ClientID } from "@openfront/engine-api/Schemas";
+import {
+  ColonyModifiers,
+  ColonyState,
+} from "@openfront/engine-api/game/Colony";
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   BuildableUnit,
@@ -22,6 +26,10 @@ import {
   PlayerUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
+import {
+  computeColonyModifiers,
+  DEFAULT_COLONY_MODIFIERS,
+} from "@openfront/engine-lib/ColonyDefinitions";
 import { PatternDecoder } from "@openfront/shared/PatternDecoder";
 import { createRandomName } from "@openfront/shared/SharedUtil";
 import { PlayerCosmetics } from "@openfront/shared/WireSchemas";
@@ -46,6 +54,8 @@ const BORDER_TINT_RATIO = 0.35;
 export class PlayerView implements PlayerLike {
   public anonymousName: string | null = null;
   private decoder?: PatternDecoder;
+  private _colony: ColonyState | null = null;
+  private _colonyModifiers: ColonyModifiers = DEFAULT_COLONY_MODIFIERS;
 
   /** Long-lived renderer state — mutated in place by applyUpdate(). */
   public state: PlayerState;
@@ -78,6 +88,7 @@ export class PlayerView implements PlayerLike {
     public readonly equippedCosmetics: PlayerCosmetics,
   ) {
     this.state = playerStateFromUpdate(data);
+    this.updateColony(data.colony ?? null);
     // Respect the client-side "Disable emojis" setting: when off, never surface
     // emoji data to any renderer/overlay that reads this shared state (#4430).
     if (!userSettings.emojis()) {
@@ -215,11 +226,27 @@ export class PlayerView implements PlayerLike {
    */
   applyUpdate(pu: PlayerUpdate): void {
     applyStateUpdate(this.state, pu);
+    if (pu.colony !== undefined) this.updateColony(pu.colony);
     // applyStateUpdate refreshes outgoingEmojis every tick; re-apply the
     // "Disable emojis" setting so live emojis stay hidden when it's off (#4430).
     if (!userSettings.emojis()) {
       this.state.outgoingEmojis = [];
     }
+  }
+
+  private updateColony(state: ColonyState | null): void {
+    this._colony = state
+      ? { species: state.species, evolutions: { ...state.evolutions } }
+      : null;
+    this._colonyModifiers = computeColonyModifiers(this._colony);
+  }
+
+  colonyState(): ColonyState | null {
+    return this._colony;
+  }
+
+  colonyModifiers(): ColonyModifiers {
+    return this._colonyModifiers;
   }
 
   /** Set the renderer-format embargoes (smallIDs). */

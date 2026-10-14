@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="210" viewBox="0 0 600 210">
+  <g fill="white">
+    <ellipse cx="300" cy="39" rx="15" ry="19"/>
+    <ellipse cx="300" cy="70" rx="12" ry="12"/>
+    <ellipse cx="300" cy="99" rx="19" ry="24"/>
+  </g>
+  <g fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M291 24l-15-13m33 13l15-13M289 65l-21-10-16-22m59 32l21-10 16-22M288 72l-26 2-17 12m67-14l26 2 17 12M289 82l-21 15-9 23m52-38l21 15 9 23"/>
+  </g>
+  <text x="300" y="168" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="56" font-weight="bold" letter-spacing="5">TOPANTS</text>
+  <text x="300" y="201" text-anchor="middle" fill="#d1d5db" font-family="Arial, sans-serif" font-size="19" letter-spacing="4">THE LIVING FRONTIER</text>
+</svg>

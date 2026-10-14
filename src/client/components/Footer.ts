@@ -3,6 +3,7 @@ import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { composeVersionDisplay, desktopVersion } from "../DesktopShell";
 import { currentGameVersion } from "../GameVersion";
+import { isTopAntsOffline } from "../TopAntsMode";
 import "./SteamWishlistButton";
 
 @customElement("page-footer")
@@ -44,7 +45,9 @@ export class Footer extends LitElement {
             class="flex items-center justify-center gap-4 lg:gap-6 pt-2 w-full relative"
           >
             <a
-              href="https://github.com/openfrontio/OpenFrontIO"
+              href=${isTopAntsOffline()
+                ? "https://github.com/CREATOR257/TopAnts"
+                : "https://github.com/openfrontio/OpenFrontIO"}
               target="_blank"
               rel="noopener noreferrer"
               class="opacity-60 hover:opacity-100 hover:scale-110 transition-all"
@@ -108,6 +111,18 @@ export class Footer extends LitElement {
                lives down here where a player can quote it in a bug report. -->
           <div class="footer-version text-xs mt-1 lg:mt-2 text-center px-4">
             ${this.versionLabel}
+            ${isTopAntsOffline()
+              ? html`<span class="block"
+                  ><span data-i18n="main.topants_attribution"></span> ·
+                  <a
+                    href="https://github.com/CREATOR257/TopAnts"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-white"
+                    data-i18n="main.source"
+                  ></a
+                ></span>`
+              : ""}
           </div>
           <div
             class="text-xs mt-1 lg:mt-2 flex items-center justify-center gap-4 px-4"

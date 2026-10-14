@@ -10,6 +10,8 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html, LitElement } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
+import { isTopAntsOffline } from "../../TopAntsMode";
+import { topAntsSkirmishMaps } from "../../TopAntsSkirmish";
 import { translateText } from "../../Utils";
 import "./MapDisplay";
 import { getFavoriteMaps, starIcon, toggleFavoriteMap } from "./MapFavorites";
@@ -310,6 +312,17 @@ export class MapPicker extends LitElement {
   }
 
   render() {
+    if (isTopAntsOffline()) {
+      const query = this.searchQuery.trim().toLowerCase();
+      const supported = maps.filter(
+        (m) =>
+          topAntsSkirmishMaps.includes(m.type) &&
+          (!query ||
+            translateText(m.translationKey).toLowerCase().includes(query) ||
+            m.id.toLowerCase().includes(query)),
+      );
+      return html`<div class="w-full">${this.renderMapGrid(supported)}</div>`;
+    }
     const isSearching = this.searchQuery.trim().length > 0;
     return html`
       <div class="space-y-8">

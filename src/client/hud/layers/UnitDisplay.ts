@@ -15,6 +15,7 @@ import { UIState } from "../../UIState";
 import { UserSettings } from "../../UserSettings";
 import { translateText } from "../../Utils";
 import { GameView } from "../../view";
+import { structureName } from "../ColonyPresentation";
 import {
   atomBombIcon,
   cityIcon,
@@ -254,7 +255,9 @@ export class UnitDisplay extends LitElement implements Controller {
                 class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-gray-200 text-center w-max text-xs bg-gray-800/90 backdrop-blur-xs rounded-sm p-1 z-[100] shadow-lg pointer-events-none"
               >
                 <div class="font-bold text-sm mb-1">
-                  ${translateText(
+                  ${structureName(
+                    unitType,
+                    this.game.myPlayer(),
                     "unit_type." + structureKey,
                   )}${` [${displayHotkey}]`}
                 </div>
@@ -317,7 +320,17 @@ export class UnitDisplay extends LitElement implements Controller {
             ${displayHotkey}
           </div>`}
           <div class="flex items-center gap-0.5 pt-0.5">
-            <img src=${icon} alt=${structureKey} class="align-middle size-5" />
+            <img
+              src=${icon}
+              alt=${this.game.myPlayer()?.colonyState?.()
+                ? structureName(
+                    unitType,
+                    this.game.myPlayer(),
+                    "unit_type." + structureKey,
+                  )
+                : structureKey}
+              class="align-middle size-5"
+            />
             ${number !== null
               ? html`<span class="text-xs">${renderNumber(number)}</span>`
               : null}

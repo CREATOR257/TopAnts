@@ -620,8 +620,14 @@ export class PlayerPanel extends LitElement implements Controller {
         ? Countries.find((c) => c.code === flagCode)
         : undefined;
 
-    const chip =
-      other.type() === PlayerType.Human
+    const colony = other.colonyState?.();
+    const chip = colony
+      ? {
+          labelKey: `species.${colony.species}.name`,
+          classes: "border-indigo-400/25 bg-indigo-500/10 text-indigo-200",
+          icon: "🐜",
+        }
+      : other.type() === PlayerType.Human
         ? null
         : this.identityChipProps(other.type());
     const levelBadge = this.levelBadgeFor(other);
@@ -683,7 +689,13 @@ export class PlayerPanel extends LitElement implements Controller {
           class="inline-flex items-center gap-1.5 rounded-lg bg-white/4 px-3 py-1.5 shrink-0
                     text-white w-35"
         >
-          <span class="mr-0.5">💰</span>
+          <img
+            class="mr-0.5"
+            src=${assetUrl("images/NutrientsIcon.svg")}
+            alt=""
+            width="18"
+            height="18"
+          />
           <span translate="no" class="tabular-nums w-[5ch] font-semibold">
             ${renderNumber(other.gold() || 0)}
           </span>
@@ -696,7 +708,13 @@ export class PlayerPanel extends LitElement implements Controller {
           class="inline-flex items-center gap-1.5 rounded-lg bg-white/4 px-3 py-1.5
                     text-white w-35 shrink-0"
         >
-          <span class="mr-0.5">🛡️</span>
+          <img
+            class="mr-0.5"
+            src=${assetUrl("images/InsectIcon.svg")}
+            alt=""
+            width="18"
+            height="18"
+          />
           <span translate="no" class="tabular-nums w-[5ch] font-semibold">
             ${renderTroops(other.troops() || 0)}
           </span>
@@ -709,6 +727,7 @@ export class PlayerPanel extends LitElement implements Controller {
   }
 
   private renderRocketDirectionToggle() {
+    if (this.g.config().gameConfig().topAnts) return html``;
     return html`
       <ui-divider></ui-divider>
       <button
@@ -731,6 +750,7 @@ export class PlayerPanel extends LitElement implements Controller {
   }
 
   private renderStats(other: PlayerView, my: PlayerView) {
+    if (this.g.config().gameConfig().topAnts) return html``;
     return html`
       <!-- Betrayals -->
       <div class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
@@ -769,6 +789,7 @@ export class PlayerPanel extends LitElement implements Controller {
   }
 
   private renderAlliances(other: PlayerView) {
+    if (this.g.config().gameConfig().topAnts) return html``;
     const allies = other.allies();
 
     // Map ally PlayerID → expiry tick so each ally shows its own remaining time.
@@ -871,6 +892,18 @@ export class PlayerPanel extends LitElement implements Controller {
   }
 
   private renderActions(my: PlayerView, other: PlayerView) {
+    if (this.g.config().gameConfig().topAnts) {
+      return this.actions?.interaction?.canTarget
+        ? actionButton({
+            onClick: (e: MouseEvent) => this.handleTargetClick(e, other),
+            icon: targetIcon,
+            iconAlt: translateText("player_panel.target"),
+            title: translateText("player_panel.target"),
+            label: translateText("player_panel.target"),
+            type: "normal",
+          })
+        : html``;
+    }
     const myPlayer = this.g.myPlayer();
     const canDonateGold = this.actions?.interaction?.canDonateGold;
     const canDonateTroops = this.actions?.interaction?.canDonateTroops;

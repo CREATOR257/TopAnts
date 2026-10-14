@@ -1,3 +1,4 @@
+import { EvolutionId } from "@openfront/engine-api/game/Colony";
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   AllPlayers,
@@ -64,6 +65,10 @@ import { PlayerView } from "./view";
 
 export class PauseGameIntentEvent implements GameEvent {
   constructor(public readonly paused: boolean) {}
+}
+
+export class ResearchEvolutionIntentEvent implements GameEvent {
+  constructor(public readonly evolution: EvolutionId) {}
 }
 
 export class SendAllianceRequestIntentEvent implements GameEvent {
@@ -311,6 +316,9 @@ export class Transport {
     this.subscribe(SendAttackIntentEvent, (e) => this.onSendAttackIntent(e));
     this.subscribe(SendUpgradeStructureIntentEvent, (e) =>
       this.onSendUpgradeStructureIntent(e),
+    );
+    this.subscribe(ResearchEvolutionIntentEvent, (e) =>
+      this.sendIntent({ type: "research_evolution", evolution: e.evolution }),
     );
     this.subscribe(SendBoatAttackIntentEvent, (e) =>
       this.onSendBoatAttackIntent(e),

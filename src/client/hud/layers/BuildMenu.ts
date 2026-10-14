@@ -26,10 +26,11 @@ import {
 } from "../../Transport";
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
+import { structureName } from "../ColonyPresentation";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
-const cityIcon = assetUrl("images/CityIconWhite.svg");
+const cityIcon = assetUrl("images/ColonyNestIcon.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
-const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
+const goldCoinIcon = assetUrl("images/NutrientsIcon.svg");
 const mirvIcon = assetUrl("images/MIRVIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
 const hydrogenBombIcon = assetUrl("images/MushroomCloudIconWhite.svg");
@@ -439,7 +440,12 @@ export class BuildMenu extends LitElement implements Controller {
                       height="40"
                     />
                     <span class="build-name">
-                      ${item.key && translateText(item.key)}
+                      ${item.key &&
+                      structureName(
+                        item.unitType,
+                        this.game?.myPlayer(),
+                        item.key,
+                      )}
                     </span>
                     <span class="build-description"
                       >${item.description &&
@@ -451,7 +457,7 @@ export class BuildMenu extends LitElement implements Controller {
                       )}
                       <img
                         src=${goldCoinIcon}
-                        alt="gold"
+                        alt=${translateText("player_panel.gold")}
                         width="12"
                         height="12"
                         class="align-middle"

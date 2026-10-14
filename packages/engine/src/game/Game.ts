@@ -1,3 +1,8 @@
+import {
+  ColonyModifiers,
+  ColonyState,
+  EvolutionId,
+} from "@openfront/engine-api/game/Colony";
 import { GameMap, TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   AllianceInfo,
@@ -308,6 +313,9 @@ export interface DisconnectSnapshot {
 }
 
 export interface Player extends PlayerLike {
+  colonyState(): ColonyState | null;
+  colonyModifiers(): ColonyModifiers;
+  researchEvolution(id: EvolutionId): boolean;
   // Basic Info
   smallID(): number;
   info(): PlayerInfo;

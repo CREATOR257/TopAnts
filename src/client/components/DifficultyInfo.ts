@@ -1,6 +1,7 @@
 import { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { isTopAntsOffline } from "../TopAntsMode";
 import { translateText } from "../Utils";
 
 /**
@@ -39,8 +40,17 @@ export class DifficultyInfo extends LitElement {
     const key = this.difficultyKey.toLowerCase();
     const troops =
       percent === 100
-        ? translateText("difficulty.info_troops_same")
-        : translateText("difficulty.info_troops", { percent });
+        ? translateText(
+            isTopAntsOffline()
+              ? "topants.difficulty_info_troops_same"
+              : "difficulty.info_troops_same",
+          )
+        : translateText(
+            isTopAntsOffline()
+              ? "topants.difficulty_info_troops"
+              : "difficulty.info_troops",
+            { percent },
+          );
 
     // Same strip/bubble layout as <cosmetic-info>: the strip spans the card so
     // the bubble (right-aligned under the "?") is capped at the card's width

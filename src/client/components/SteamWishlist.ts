@@ -1,6 +1,7 @@
 import { html, LitElement, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { steamSDK } from "../SteamSDK";
+import { isTopAntsOffline } from "../TopAntsMode";
 import { translateText } from "../Utils";
 
 const STEAM_APP_ID = "3560670";
@@ -85,7 +86,7 @@ export class SteamWishlist extends LitElement {
   }
 
   protected updated() {
-    if (this.frame === undefined) {
+    if (!this.frame) {
       // Hidden on Steam — nothing rendered to measure.
       this.resizeObserver?.disconnect();
       this.resizeObserver = undefined;
@@ -106,7 +107,7 @@ export class SteamWishlist extends LitElement {
   // (index.html), and an iframe whose color scheme differs from its
   // document's gets an opaque white backdrop, a white strip under the card.
   render() {
-    if (steamSDK.isOnSteam()) return nothing;
+    if (isTopAntsOffline() || steamSDK.isOnSteam()) return nothing;
 
     const frameWidth = Math.min(
       WIDGET_WIDTH,

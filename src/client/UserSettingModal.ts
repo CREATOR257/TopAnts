@@ -33,6 +33,7 @@ import type { AudioControls } from "./sound/CuePlayer";
 import { audioControls, playCue } from "./sound/CuePlayer";
 import type { CueCategory } from "./sound/Sounds";
 import { canHandOffToSteam } from "./SteamHandoff";
+import { isTopAntsOffline } from "./TopAntsMode";
 import type { UIState } from "./UIState";
 import {
   AudioCategory,
@@ -1275,25 +1276,28 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      <setting-keybind
-        action="buildFactory"
-        label=${translateText("user_setting.build_factory")}
-        description=${translateText("user_setting.build_factory_desc")}
-        defaultKey=${this.defaultKeybinds.buildFactory}
-        .value=${this.getKeyValue("buildFactory")}
-        .display=${this.getKeyChar("buildFactory")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildPort"
-        label=${translateText("user_setting.build_port")}
-        description=${translateText("user_setting.build_port_desc")}
-        defaultKey=${this.defaultKeybinds.buildPort}
-        .value=${this.getKeyValue("buildPort")}
-        .display=${this.getKeyChar("buildPort")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildFactory"
+            label=${translateText("user_setting.build_factory")}
+            description=${translateText("user_setting.build_factory_desc")}
+            defaultKey=${this.defaultKeybinds.buildFactory}
+            .value=${this.getKeyValue("buildFactory")}
+            .display=${this.getKeyChar("buildFactory")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildPort"
+            label=${translateText("user_setting.build_port")}
+            description=${translateText("user_setting.build_port_desc")}
+            defaultKey=${this.defaultKeybinds.buildPort}
+            .value=${this.getKeyValue("buildPort")}
+            .display=${this.getKeyChar("buildPort")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <setting-keybind
         action="buildDefensePost"
@@ -1305,65 +1309,74 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      <setting-keybind
-        action="buildMissileSilo"
-        label=${translateText("user_setting.build_missile_silo")}
-        description=${translateText("user_setting.build_missile_silo_desc")}
-        defaultKey=${this.defaultKeybinds.buildMissileSilo}
-        .value=${this.getKeyValue("buildMissileSilo")}
-        .display=${this.getKeyChar("buildMissileSilo")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildSamLauncher"
-        label=${translateText("user_setting.build_sam_launcher")}
-        description=${translateText("user_setting.build_sam_launcher_desc")}
-        defaultKey=${this.defaultKeybinds.buildSamLauncher}
-        .value=${this.getKeyValue("buildSamLauncher")}
-        .display=${this.getKeyChar("buildSamLauncher")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildWarship"
-        label=${translateText("user_setting.build_warship")}
-        description=${translateText("user_setting.build_warship_desc")}
-        defaultKey=${this.defaultKeybinds.buildWarship}
-        .value=${this.getKeyValue("buildWarship")}
-        .display=${this.getKeyChar("buildWarship")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildAtomBomb"
-        label=${translateText("user_setting.build_atom_bomb")}
-        description=${translateText("user_setting.build_atom_bomb_desc")}
-        defaultKey=${this.defaultKeybinds.buildAtomBomb}
-        .value=${this.getKeyValue("buildAtomBomb")}
-        .display=${this.getKeyChar("buildAtomBomb")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildHydrogenBomb"
-        label=${translateText("user_setting.build_hydrogen_bomb")}
-        description=${translateText("user_setting.build_hydrogen_bomb_desc")}
-        defaultKey=${this.defaultKeybinds.buildHydrogenBomb}
-        .value=${this.getKeyValue("buildHydrogenBomb")}
-        .display=${this.getKeyChar("buildHydrogenBomb")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="buildMIRV"
-        label=${translateText("user_setting.build_mirv")}
-        description=${translateText("user_setting.build_mirv_desc")}
-        defaultKey=${this.defaultKeybinds.buildMIRV}
-        .value=${this.getKeyValue("buildMIRV")}
-        .display=${this.getKeyChar("buildMIRV")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildMissileSilo"
+            label=${translateText("user_setting.build_missile_silo")}
+            description=${translateText("user_setting.build_missile_silo_desc")}
+            defaultKey=${this.defaultKeybinds.buildMissileSilo}
+            .value=${this.getKeyValue("buildMissileSilo")}
+            .display=${this.getKeyChar("buildMissileSilo")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildSamLauncher"
+            label=${translateText("user_setting.build_sam_launcher")}
+            description=${translateText("user_setting.build_sam_launcher_desc")}
+            defaultKey=${this.defaultKeybinds.buildSamLauncher}
+            .value=${this.getKeyValue("buildSamLauncher")}
+            .display=${this.getKeyChar("buildSamLauncher")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildWarship"
+            label=${translateText("user_setting.build_warship")}
+            description=${translateText("user_setting.build_warship_desc")}
+            defaultKey=${this.defaultKeybinds.buildWarship}
+            .value=${this.getKeyValue("buildWarship")}
+            .display=${this.getKeyChar("buildWarship")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildAtomBomb"
+            label=${translateText("user_setting.build_atom_bomb")}
+            description=${translateText("user_setting.build_atom_bomb_desc")}
+            defaultKey=${this.defaultKeybinds.buildAtomBomb}
+            .value=${this.getKeyValue("buildAtomBomb")}
+            .display=${this.getKeyChar("buildAtomBomb")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildHydrogenBomb"
+            label=${translateText("user_setting.build_hydrogen_bomb")}
+            description=${translateText(
+              "user_setting.build_hydrogen_bomb_desc",
+            )}
+            defaultKey=${this.defaultKeybinds.buildHydrogenBomb}
+            .value=${this.getKeyValue("buildHydrogenBomb")}
+            .display=${this.getKeyChar("buildHydrogenBomb")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="buildMIRV"
+            label=${translateText("user_setting.build_mirv")}
+            description=${translateText("user_setting.build_mirv_desc")}
+            defaultKey=${this.defaultKeybinds.buildMIRV}
+            .value=${this.getKeyValue("buildMIRV")}
+            .display=${this.getKeyChar("buildMIRV")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <h2
         class="text-blue-200 text-xl font-bold mt-8 mb-3 border-b border-white/10 pb-2"
@@ -1391,25 +1404,32 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      <setting-keybind
-        action="boxSelectWarships"
-        label=${translateText("user_setting.box_select_warships")}
-        description=${translateText("user_setting.box_select_warships_desc")}
-        .defaultKey=${this.defaultKeybinds.boxSelectWarships}
-        .value=${this.getKeyValue("boxSelectWarships")}
-        .display=${this.getKeyChar("boxSelectWarships")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="selectAllWarships"
-        label=${translateText("user_setting.select_all_warships")}
-        description=${translateText("user_setting.select_all_warships_desc")}
-        .defaultKey=${this.defaultKeybinds.selectAllWarships}
-        .value=${this.getKeyValue("selectAllWarships")}
-        .display=${this.getKeyChar("selectAllWarships")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="boxSelectWarships"
+            label=${translateText("user_setting.box_select_warships")}
+            description=${translateText(
+              "user_setting.box_select_warships_desc",
+            )}
+            .defaultKey=${this.defaultKeybinds.boxSelectWarships}
+            .value=${this.getKeyValue("boxSelectWarships")}
+            .display=${this.getKeyChar("boxSelectWarships")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="selectAllWarships"
+            label=${translateText("user_setting.select_all_warships")}
+            description=${translateText(
+              "user_setting.select_all_warships_desc",
+            )}
+            .defaultKey=${this.defaultKeybinds.selectAllWarships}
+            .value=${this.getKeyValue("selectAllWarships")}
+            .display=${this.getKeyChar("selectAllWarships")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <setting-keybind
         action="pauseGame"
@@ -1477,15 +1497,17 @@ export class UserSettingModal extends BaseModal {
         ${translateText("user_setting.attack_keybinds")}
       </h2>
 
-      <setting-keybind
-        action="boatAttack"
-        label=${translateText("user_setting.boat_attack")}
-        description=${translateText("user_setting.boat_attack_desc")}
-        defaultKey=${this.defaultKeybinds.boatAttack}
-        .value=${this.getKeyValue("boatAttack")}
-        .display=${this.getKeyChar("boatAttack")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="boatAttack"
+            label=${translateText("user_setting.boat_attack")}
+            description=${translateText("user_setting.boat_attack_desc")}
+            defaultKey=${this.defaultKeybinds.boatAttack}
+            .value=${this.getKeyValue("boatAttack")}
+            .display=${this.getKeyChar("boatAttack")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <setting-keybind
         action="groundAttack"
@@ -1507,15 +1529,17 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      <setting-keybind
-        action="swapDirection"
-        label=${translateText("user_setting.swap_direction")}
-        description=${translateText("user_setting.swap_direction_desc")}
-        .defaultKey=${this.defaultKeybinds.swapDirection}
-        .value=${this.getKeyValue("swapDirection")}
-        .display=${this.getKeyChar("swapDirection")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="swapDirection"
+            label=${translateText("user_setting.swap_direction")}
+            description=${translateText("user_setting.swap_direction_desc")}
+            .defaultKey=${this.defaultKeybinds.swapDirection}
+            .value=${this.getKeyValue("swapDirection")}
+            .display=${this.getKeyChar("swapDirection")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <h2
         class="text-blue-200 text-xl font-bold mt-8 mb-3 border-b border-white/10 pb-2"
@@ -1523,25 +1547,28 @@ export class UserSettingModal extends BaseModal {
         ${translateText("user_setting.ally_keybinds")}
       </h2>
 
-      <setting-keybind
-        action="requestAlliance"
-        label=${translateText("user_setting.request_alliance")}
-        description=${translateText("user_setting.request_alliance_desc")}
-        defaultKey=${this.defaultKeybinds.requestAlliance}
-        .value=${this.getKeyValue("requestAlliance")}
-        .display=${this.getKeyChar("requestAlliance")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
-
-      <setting-keybind
-        action="breakAlliance"
-        label=${translateText("user_setting.break_alliance")}
-        description=${translateText("user_setting.break_alliance_desc")}
-        defaultKey=${this.defaultKeybinds.breakAlliance}
-        .value=${this.getKeyValue("breakAlliance")}
-        .display=${this.getKeyChar("breakAlliance")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="requestAlliance"
+            label=${translateText("user_setting.request_alliance")}
+            description=${translateText("user_setting.request_alliance_desc")}
+            defaultKey=${this.defaultKeybinds.requestAlliance}
+            .value=${this.getKeyValue("requestAlliance")}
+            .display=${this.getKeyChar("requestAlliance")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="breakAlliance"
+            label=${translateText("user_setting.break_alliance")}
+            description=${translateText("user_setting.break_alliance_desc")}
+            defaultKey=${this.defaultKeybinds.breakAlliance}
+            .value=${this.getKeyValue("breakAlliance")}
+            .display=${this.getKeyChar("breakAlliance")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <setting-keybind
         action="targetPlayer"
@@ -1563,15 +1590,17 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      <setting-keybind
-        action="quickChat"
-        label=${translateText("user_setting.quick_chat")}
-        description=${translateText("user_setting.quick_chat_desc")}
-        defaultKey=${this.defaultKeybinds.quickChat}
-        .value=${this.getKeyValue("quickChat")}
-        .display=${this.getKeyChar("quickChat")}
-        @change=${this.handleKeybindChange}
-      ></setting-keybind>
+      ${!isTopAntsOffline()
+        ? html`<setting-keybind
+            action="quickChat"
+            label=${translateText("user_setting.quick_chat")}
+            description=${translateText("user_setting.quick_chat_desc")}
+            defaultKey=${this.defaultKeybinds.quickChat}
+            .value=${this.getKeyValue("quickChat")}
+            .display=${this.getKeyChar("quickChat")}
+            @change=${this.handleKeybindChange}
+          ></setting-keybind>`
+        : nothing}
 
       <h2
         class="text-blue-200 text-xl font-bold mt-8 mb-3 border-b border-white/10 pb-2"
@@ -1928,22 +1957,25 @@ export class UserSettingModal extends BaseModal {
         @change=${this.changeAttackRatioIncrement}
       ></setting-select>
 
-      <setting-slider
-        label="${translateText("user_setting.nuke_alliance_safety_label")}"
-        description="${translateText("user_setting.nuke_alliance_safety_desc")}"
-        min="0"
-        max="30"
-        .value=${this.userSettings.nukeAllianceSafetyDuration()}
-        .formatValue=${(val: number) =>
-          val > 0
-            ? translateText("user_setting.nuke_alliance_safety_duration", {
-                count: val,
-                seconds: (val / 10).toFixed(1),
-              })
-            : translateText("user_setting.off")}
-        @change=${this.sliderNukeAllianceSafetyDuration}
-      ></setting-slider>
-
+      ${!isTopAntsOffline()
+        ? html`<setting-slider
+            label="${translateText("user_setting.nuke_alliance_safety_label")}"
+            description="${translateText(
+              "user_setting.nuke_alliance_safety_desc",
+            )}"
+            min="0"
+            max="30"
+            .value=${this.userSettings.nukeAllianceSafetyDuration()}
+            .formatValue=${(val: number) =>
+              val > 0
+                ? translateText("user_setting.nuke_alliance_safety_duration", {
+                    count: val,
+                    seconds: (val / 10).toFixed(1),
+                  })
+                : translateText("user_setting.off")}
+            @change=${this.sliderNukeAllianceSafetyDuration}
+          ></setting-slider>`
+        : nothing}
       ${this.showEasterEggSettings
         ? html`
             <setting-slider
