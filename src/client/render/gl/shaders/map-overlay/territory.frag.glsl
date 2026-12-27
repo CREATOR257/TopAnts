@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+precision highp int;
 precision highp usampler2D;
 precision highp sampler2DArray;
 
@@ -29,9 +30,17 @@ uniform float uSaturation;         // 1 = full color, 0 = grayscale
 uniform float uTerritoryAlpha;     // absolute fill opacity; 1 = fully opaque
 uniform sampler2D uAffiliation;    // RGBA8 — alt-view relation colors (row 0)
 uniform float uAltFillAlpha;       // alt-view translucent fill opacity
+uniform int uTransitionPass;
 
 in vec2 vWorldPos;
+flat in uint vOwner;
+flat in vec2 vWeights; // current owner weight, sum of later layer weights
 out vec4 fragColor;
+
+float transitionAlpha(float alpha) {
+  if (uTransitionPass == 0) return alpha;
+  return alpha * vWeights.x / max(0.000001, 1.0 - alpha * vWeights.y);
+}
 
 void main() {
   ivec2 tc = ivec2(floor(vWorldPos));
@@ -39,7 +48,8 @@ void main() {
     discard;
 
   uint raw = texelFetch(uTileTex, tc, 0).r;
-  uint owner = raw & uint(OWNER_MASK);
+  if (uTransitionPass == 0 && (raw & (1u << OWNERSHIP_TRANSITION_BIT)) != 0u) discard;
+  uint owner = uTransitionPass == 1 ? vOwner : raw & uint(OWNER_MASK);
   bool fallout = (raw & (1u << FALLOUT_BIT)) != 0u;
 
   if (owner == 0u && !fallout) discard;
@@ -58,7 +68,7 @@ void main() {
   // border color BorderStampPass draws in alt-view).
   if (uAltView != 0) {
     vec3 rel = texelFetch(uAffiliation, ivec2(int(owner), 0), 0).rgb;
-    fragColor = vec4(rel, uAltFillAlpha);
+    fragColor = vec4(rel, transitionAlpha(uAltFillAlpha));
     return;
   }
 
@@ -136,7 +146,7 @@ void main() {
     color.rgb = mix(vec3(luma), color.rgb, uSaturation);
   }
 
-  color.a = uTerritoryAlpha;
+  color.a = transitionAlpha(uTerritoryAlpha);
 
   fragColor = color;
 }

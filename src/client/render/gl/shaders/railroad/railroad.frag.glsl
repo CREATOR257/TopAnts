@@ -70,6 +70,22 @@ bool isBridgePixel(uint rt, ivec2 lp) {
 // scaled by uRailThickness (clamped so the two bands never overlap fully).
 float railDetailCoverage(uint rt, vec2 f) {
   if (rt == 0u) return 0.0;
+#if INSECT_PATHS
+  // One organic trail through the original route; no railway ties or rails.
+  // Direction is still supplied by the existing cached rail network.
+  vec2 c = vec2(0.5);
+  float d;
+  if (rt == 1u) d = abs(f.x - c.x);
+  else if (rt == 2u) d = abs(f.y - c.y);
+  else {
+    float vertical = (rt == 3u || rt == 4u) ? max(f.y - c.y, 0.0) : max(c.y - f.y, 0.0);
+    float horizontal = (rt == 3u || rt == 5u) ? max(f.x - c.x, 0.0) : max(c.x - f.x, 0.0);
+    d = min(length(vec2(f.x - c.x, vertical)), length(vec2(horizontal, f.y - c.y)));
+  }
+  float grain = 0.025 * sin((vWorldPos.x + vWorldPos.y) * 11.0);
+  float halfWidth = 0.24 * uRailThickness + grain;
+  return 1.0 - smoothstep(halfWidth - 0.06, halfWidth + 0.06, d);
+#else
   float T = 1.0 / 3.0;
   float T2 = 2.0 / 3.0;
   float w = min(T * uRailThickness, 0.5);
@@ -89,6 +105,7 @@ float railDetailCoverage(uint rt, vec2 f) {
     hit = (f.y >= 1.0 - w) || (f.x >= 1.0 - w) || center;
   }
   return hit ? 1.0 : 0.0;
+#endif
 }
 
 float segDist(vec2 p, vec2 a, vec2 b) {
@@ -197,10 +214,12 @@ void main() {
         realCov = max(realCov, railLineCoverage(nRail, vWorldPos - vec2(ntc)));
       }
       if (hitBridge) continue;
+#if !INSECT_PATHS
       uint nTerr = texelFetch(uTerrainTex, ntc, 0).r;
       if ((nTerr & 0x80u) != 0u) continue; // land tile, no bridge
       ivec2 lp = fp - ntc * 2;
       if (isBridgePixel(nRail, lp)) hitBridge = true;
+#endif
     }
   }
 

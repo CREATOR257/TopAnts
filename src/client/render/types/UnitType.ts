@@ -29,19 +29,35 @@ export const UT_FACTORY = "Factory" as const;
 export const UT_DEFENSE_POST = "Defense Post" as const;
 export const UT_SAM_LAUNCHER = "SAM Launcher" as const;
 export const UT_MISSILE_SILO = "Missile Silo" as const;
+export const UT_ANT_BROOD_CHAMBER = "Ant Brood Chamber" as const;
+export const UT_TERMITE_BASTION = "Termite Bastion" as const;
+export const UT_BEETLE_NURSERY = "Beetle Nursery" as const;
+export const UT_SPIDER_WEB_NEST = "Spider Web Nest" as const;
+export const UT_BUTTERFLY_MIGRATION_ROOST =
+  "Butterfly Migration Roost" as const;
 
-// ---------------------------------------------------------------------------
-// Derived sets
-// ---------------------------------------------------------------------------
-
-export const STRUCTURE_TYPES: ReadonlySet<string> = new Set([
+/** Existing six atlas columns retain their indices for replays and cosmetics. */
+export const STRUCTURE_ATLAS_ORDER = [
   UT_CITY,
   UT_PORT,
   UT_FACTORY,
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
-]);
+  UT_ANT_BROOD_CHAMBER,
+  UT_TERMITE_BASTION,
+  UT_BEETLE_NURSERY,
+  UT_SPIDER_WEB_NEST,
+  UT_BUTTERFLY_MIGRATION_ROOST,
+] as const;
+
+// ---------------------------------------------------------------------------
+// Derived sets
+// ---------------------------------------------------------------------------
+
+export const STRUCTURE_TYPES: ReadonlySet<string> = new Set(
+  STRUCTURE_ATLAS_ORDER,
+);
 
 export const NUKE_TYPES: ReadonlySet<string> = new Set([
   UT_ATOM_BOMB,
@@ -99,4 +115,9 @@ export const ALL_UNIT_TYPES = [
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
   UT_TRAIN,
+  UT_ANT_BROOD_CHAMBER,
+  UT_TERMITE_BASTION,
+  UT_BEETLE_NURSERY,
+  UT_SPIDER_WEB_NEST,
+  UT_BUTTERFLY_MIGRATION_ROOST,
 ] as const;

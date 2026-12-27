@@ -11,6 +11,7 @@
 
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
+import { packMotionPlans } from "@openfront/engine-lib/game/MotionPlans";
 import { describe, expect, it } from "vitest";
 import {
   makeEmptyGu,
@@ -673,6 +674,36 @@ describe("GameView — accessors used by FrameBuilder", () => {
 });
 
 describe("GameView.frameData() — renderer contract", () => {
+  it("attaches train rail waypoints without changing integer simulation positions", () => {
+    const game = makeGameView({ width: 20, height: 20 });
+    const gu = makeEmptyGu(0);
+    gu.updates[GameUpdateType.Unit] = [
+      makeUnitUpdate({ id: 1, unitType: UnitType.Train, pos: 0 }),
+    ];
+    gu.packedMotionPlans = packMotionPlans([
+      {
+        kind: "train",
+        engineUnitId: 1,
+        carUnitIds: [],
+        planId: 1,
+        startTick: 0,
+        speed: 2,
+        spacing: 2,
+        path: [0, 1, 21, 22, 42],
+      },
+    ]);
+    game.update(gu);
+    expect(game.unitStates().get(1)?.movementPath).toEqual([]);
+    game.update(makeEmptyGu(1));
+    expect(game.unitStates().get(1)?.movementPath).toEqual([0, 1, 21]);
+    expect(game.unitStates().get(1)?.pos).toBe(21);
+    game.update(makeEmptyGu(2));
+    expect(game.unitStates().get(1)?.movementPath).toEqual([21, 22, 42]);
+    expect(game.unitStates().get(1)?.pos).toBe(42);
+    game.update(makeEmptyGu(3));
+    expect(game.unitStates().get(1)?.movementPath).toEqual([]);
+  });
+
   it("returns a stable object reference across ticks", () => {
     const game = makeGameView();
     game.update(makeEmptyGu(1));

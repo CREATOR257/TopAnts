@@ -93,4 +93,46 @@ describe("MotionPlanResolver", () => {
     r.advance(9, u.store);
     expect(u.pos.get(1)).toBe(engine);
   });
+
+  test("train smoothing retains every bend for engines and each following car", () => {
+    const r = new MotionPlanResolver();
+    const u = units([1, 2, 3]);
+    const path = [0, 1, 11, 12, 22, 23, 33, 34, 44, 45, 55, 56];
+    r.applyRecords([
+      {
+        kind: "train",
+        engineUnitId: 1,
+        carUnitIds: [2, 3],
+        planId: 1,
+        startTick: 0,
+        speed: 2,
+        spacing: 2,
+        path,
+      },
+    ]);
+
+    r.advance(1, u.store);
+    expect(r.trainStepPath(1)).toEqual([0, 1, 11]);
+    expect(r.trainStepPath(2)).toEqual([]); // Not enough trail for the tail yet.
+    const firstStep = r.trainStepPath(1);
+
+    r.advance(2, u.store);
+    expect(r.trainStepPath(1)).toEqual([11, 12, 22]);
+    expect(firstStep).toEqual([0, 1, 11]); // Render buffers keep their own step.
+    r.advance(3, u.store);
+    expect(r.trainStepPath(2)).toEqual([0, 1, 11, 12, 22]);
+    expect(r.trainStepPath(2)[r.trainStepPath(2).length - 1]).toBe(
+      u.pos.get(2),
+    );
+    r.advance(4, u.store);
+    expect(r.trainStepPath(2)).toEqual([22, 23]);
+    expect(r.trainStepPath(3)).toEqual([0, 1, 11, 12, 22, 23, 33, 34]);
+    expect(r.trainStepPath(3)[r.trainStepPath(3).length - 1]).toBe(
+      u.pos.get(3),
+    );
+
+    r.unitRemoved(1);
+    expect(r.trainStepPath(1)).toEqual([]);
+    expect(r.trainStepPath(2)).toEqual([]);
+  });
 });

@@ -21,6 +21,11 @@ const BUILDING_ORDER = {
   defp: 4,
   silo: 5,
   saml: 6,
+  brood: 7,
+  bastion: 8,
+  nursery: 9,
+  webnest: 10,
+  roost: 11,
 } as const satisfies Record<
   Exclude<(typeof otherUnits)[number], "wshp">,
   number
@@ -49,6 +54,11 @@ const UNIT_LABEL_KEYS = {
   mirvw: "player_stats_table.unit.mirvw",
   trade: "player_stats_table.unit.trade",
   trans: "player_stats_table.unit.trans",
+  brood: "unit_type.ant_brood_chamber",
+  bastion: "unit_type.termite_bastion",
+  nursery: "unit_type.beetle_nursery",
+  webnest: "unit_type.spider_web_nest",
+  roost: "unit_type.butterfly_migration_roost",
 } as const satisfies Record<
   | (typeof otherUnits)[number]
   | (typeof boatUnits)[number]
@@ -164,10 +174,15 @@ export class PlayerStatsTable extends LitElement {
         ${statsSection(
           "player_stats_table.building_stats",
           UNIT_COLUMNS,
-          buildingUnits.map((key) => ({
-            label: UNIT_LABEL_KEYS[key],
-            values: slots(stats?.units?.[key], 4),
-          })),
+          buildingUnits
+            .filter(
+              (key) =>
+                BUILDING_ORDER[key] <= 6 || stats?.units?.[key] !== undefined,
+            )
+            .map((key) => ({
+              label: UNIT_LABEL_KEYS[key],
+              values: slots(stats?.units?.[key], 4),
+            })),
           "player_stats_table.building",
         )}
         ${statsSection("player_stats_table.warship_stats", UNIT_COLUMNS, [

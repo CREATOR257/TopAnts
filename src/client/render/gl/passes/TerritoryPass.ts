@@ -15,10 +15,19 @@
 import type { RenderSettings } from "../RenderSettings";
 import { getPaletteSize } from "../utils/ColorUtils";
 import { createMapQuad, createProgram, shaderSrc } from "../utils/GlUtils";
-import { FALLOUT_BIT, OWNER_MASK, TILE_DEFINES } from "../utils/TileCodec";
+import {
+  TERRITORY_TRANSITION_STRIDE,
+  TerritoryTransitions,
+} from "../utils/TerritoryTransitions";
+import {
+  FALLOUT_BIT,
+  OWNER_MASK,
+  OWNERSHIP_TRANSITION_BIT,
+  TILE_DEFINES,
+} from "../utils/TileCodec";
 
-import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
 import territoryFragSrc from "../shaders/map-overlay/territory.frag.glsl?raw";
+import territoryVertSrc from "../shaders/map-overlay/territory.vert.glsl?raw";
 import { TileScatterPass } from "./TileScatterPass";
 
 export class TerritoryPass {
@@ -43,10 +52,17 @@ export class TerritoryPass {
   private uSaturation: WebGLUniformLocation;
   private uTerritoryAlpha: WebGLUniformLocation;
   private uAltFillAlpha: WebGLUniformLocation;
+  private uTransitionPass: WebGLUniformLocation;
   private highlightOwner = 0;
   private isTeamMode = false;
 
   private vao: WebGLVertexArrayObject;
+  private transitionVao: WebGLVertexArrayObject;
+  private transitionQuadVbo: WebGLBuffer;
+  private transitionInstanceVbo: WebGLBuffer;
+  private transitionGpuBytes = 0;
+  private transitions: TerritoryTransitions;
+  private transitionTime = 0;
   private tileTex: WebGLTexture;
   private paletteTex: WebGLTexture;
   private patternMetaTex: WebGLTexture;
@@ -131,13 +147,16 @@ export class TerritoryPass {
     this.skinLayerTex = skinLayerTex;
     this.skinAnchorTex = skinAnchorTex;
     this.cpuTileState = new Uint16Array(mapW * mapH);
+    this.transitions = new TerritoryTransitions(
+      settings.tileDrip.ownershipFadeMs,
+    );
 
     this.nBuckets = Math.max(1, settings.tileDrip.bucketCount | 0);
     for (let i = 0; i < this.nBuckets; i++) this.dripBuckets.push([]);
 
     this.program = createProgram(
       gl,
-      overlayVertSrc,
+      territoryVertSrc,
       shaderSrc(territoryFragSrc, {
         PALETTE_SIZE: getPaletteSize(),
         ...TILE_DEFINES,
@@ -183,6 +202,10 @@ export class TerritoryPass {
       "uTerritoryAlpha",
     )!;
     this.uAltFillAlpha = gl.getUniformLocation(this.program, "uAltFillAlpha")!;
+    this.uTransitionPass = gl.getUniformLocation(
+      this.program,
+      "uTransitionPass",
+    )!;
 
     gl.useProgram(this.program);
     gl.uniform1i(gl.getUniformLocation(this.program, "uTileTex"), 0);
@@ -197,6 +220,27 @@ export class TerritoryPass {
     gl.uniform1i(gl.getUniformLocation(this.program, "uAffiliation"), 9);
 
     this.vao = createMapQuad(gl, mapW, mapH);
+    this.transitionVao = gl.createVertexArray()!;
+    this.transitionQuadVbo = gl.createBuffer()!;
+    this.transitionInstanceVbo = gl.createBuffer()!;
+    gl.bindVertexArray(this.transitionVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.transitionQuadVbo);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.transitionInstanceVbo);
+    const stride = TERRITORY_TRANSITION_STRIDE * Float32Array.BYTES_PER_ELEMENT;
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 12);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
 
     this.scatter = new TileScatterPass(gl, mapW, mapH, tileTex);
   }
@@ -208,6 +252,7 @@ export class TerritoryPass {
   /** Live-game path: snapshot the initial tile state and clear pending drip. */
   setLiveRef(tileState: Uint16Array): void {
     this.cpuTileState.set(tileState);
+    this.transitions.clear();
     this.clearDripBuckets();
     this.scatter.clear();
     this.fullUploadPending = true;
@@ -247,6 +292,12 @@ export class TerritoryPass {
 
   /** Drain one drip bucket into cpuTileState. Called once per render frame. */
   drainDripBucket(): void {
+    this.transitionTime = performance.now();
+    this.transitions.expire(this.transitionTime, (ref) => {
+      const x = ref % this.mapW;
+      this.scatter.push(x, Math.floor(ref / this.mapW), this.cpuTileState[ref]);
+      this.tilesDirty = true;
+    });
     const bucket = this.dripBuckets[this.currentBucket];
     if (bucket.length > 0) {
       const ts = this.cpuTileState;
@@ -264,7 +315,23 @@ export class TerritoryPass {
         if (!pending) {
           const x = ref % w;
           const y = (ref - x) / w;
-          this.scatter.push(x, y, state);
+          if (((prev | state) & FALLOUT_BIT) !== 0) {
+            this.transitions.remove(ref);
+          } else {
+            this.transitions.change(
+              ref,
+              prev & OWNER_MASK,
+              state & OWNER_MASK,
+              this.transitionTime,
+            );
+          }
+          this.scatter.push(
+            x,
+            y,
+            this.transitions.has(ref)
+              ? state | OWNERSHIP_TRANSITION_BIT
+              : state,
+          );
           if (borderFn) {
             borderFn(x, y, prev & OWNER_MASK, state & OWNER_MASK);
           }
@@ -281,6 +348,15 @@ export class TerritoryPass {
    * seek so tile state pops to current sim state without the 60Hz stagger.
    */
   flushAllDripBuckets(): void {
+    // Spawn/seek remains immediate, including any earlier in-flight blends.
+    this.transitions.expire(Number.POSITIVE_INFINITY, (ref) => {
+      this.scatter.push(
+        ref % this.mapW,
+        Math.floor(ref / this.mapW),
+        this.cpuTileState[ref],
+      );
+      this.tilesDirty = true;
+    });
     let any = false;
     const ts = this.cpuTileState;
     const w = this.mapW;
@@ -448,6 +524,7 @@ export class TerritoryPass {
     gl.uniform1f(this.uSaturation, mo.territorySaturation);
     gl.uniform1f(this.uTerritoryAlpha, mo.territoryAlpha);
     gl.uniform1f(this.uAltFillAlpha, this.settings.altView.fillAlpha);
+    gl.uniform1i(this.uTransitionPass, 0);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.tileTex);
@@ -478,12 +555,35 @@ export class TerritoryPass {
 
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    const instances = this.transitions.pack(this.transitionTime, this.mapW);
+    if (instances.length > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.transitionInstanceVbo);
+      if (instances.byteLength > this.transitionGpuBytes) {
+        gl.bufferData(gl.ARRAY_BUFFER, instances, gl.STREAM_DRAW);
+        this.transitionGpuBytes = instances.byteLength;
+      } else {
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances);
+      }
+      gl.uniform1i(this.uTransitionPass, 1);
+      gl.bindVertexArray(this.transitionVao);
+      gl.drawArraysInstanced(
+        gl.TRIANGLES,
+        0,
+        6,
+        instances.length / TERRITORY_TRANSITION_STRIDE,
+      );
+      gl.uniform1i(this.uTransitionPass, 0);
+    }
   }
 
   dispose(): void {
     const gl = this.gl;
     gl.deleteProgram(this.program);
     gl.deleteVertexArray(this.vao);
+    gl.deleteVertexArray(this.transitionVao);
+    gl.deleteBuffer(this.transitionQuadVbo);
+    gl.deleteBuffer(this.transitionInstanceVbo);
     this.scatter.dispose();
     // tileTex, paletteTex, patternMetaTex, patternDataTex owned by GPUResources / renderer
   }

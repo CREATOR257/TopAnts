@@ -97,7 +97,15 @@ function comparable(fd: FrameData) {
     inSpawnPhase: fd.inSpawnPhase,
     // Live keeps a unit that died this tick (inactive) until the next one;
     // the renderer skips inactive units.
-    units: [...fd.units].filter(([, u]) => u.isActive),
+    units: [...fd.units]
+      .filter(([, u]) => u.isActive)
+      .map(([id, u]) => {
+        const state = { ...u };
+        // Live-only sub-tick rail waypoints are presentation data. Existing
+        // replay files retain exact tick positions and interpolate endpoints.
+        delete state.movementPath;
+        return [id, state];
+      }),
     players: [...fd.players],
     // The file stores placements rounded to whole tiles.
     names: [...fd.names].map(([id, n]) => [

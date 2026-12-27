@@ -24,6 +24,10 @@ import { unpackMotionPlans } from "@openfront/engine-lib/game/MotionPlans";
 import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
+import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+} from "@openfront/engine-lib/SpeciesStructures";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
@@ -88,6 +92,8 @@ export class GameView implements GameLike {
    */
   private _unitsByOwner = new Map<number, UnitView[]>();
   private _unitsByOwnerStale = true;
+  private _specialistsByOwner = new Map<number, UnitType[]>();
+  private _specialistsByOwnerStale = true;
 
   // ── FrameData accumulators (renderer-bound state) ─────────────────────
   private trailManager!: TrailManager;
@@ -232,6 +238,7 @@ export class GameView implements GameLike {
   public update(gu: GameUpdateViewData) {
     // Unit set/ownership changes below; rebuild the owner index on demand.
     this._unitsByOwnerStale = true;
+    this._specialistsByOwnerStale = true;
 
     this.toDelete.forEach((id) => {
       this._units.delete(id);
@@ -445,6 +452,14 @@ export class GameView implements GameLike {
 
     this.motion.advance(gu.tick, this.plannedUnits);
 
+    for (const unit of this._units.values()) {
+      if (unit.type() === UnitType.Train) {
+        unit.state.movementPath = this.motion.trainStepPath(unit.id());
+      }
+    }
+
+    // Constructors above can query colony rules before unit updates arrive.
+    this._specialistsByOwnerStale = true;
     this.populateFrame(gu);
   }
 
@@ -892,6 +907,29 @@ export class GameView implements GameLike {
       }
     }
     return this._unitsByOwner.get(ownerSmallID) ?? [];
+  }
+
+  /** One lazy, shared scan per tick for completed global colony bonuses. */
+  completedSpecialistsOwnedBy(ownerSmallID: number): readonly UnitType[] {
+    if (this._specialistsByOwnerStale) {
+      this._specialistsByOwnerStale = false;
+      this._specialistsByOwner.clear();
+      for (const unit of this._units.values()) {
+        const type = unit.type();
+        if (
+          !unit.isActive() ||
+          !isSpeciesStructure(type) ||
+          specialistStructureDefinition(type).maxPerColony === undefined ||
+          unit.isUnderConstruction() ||
+          this.ownerID(unit.tile()) !== unit.state.ownerID
+        )
+          continue;
+        const types = this._specialistsByOwner.get(unit.state.ownerID) ?? [];
+        if (!types.includes(type)) types.push(type);
+        this._specialistsByOwner.set(unit.state.ownerID, types);
+      }
+    }
+    return this._specialistsByOwner.get(ownerSmallID) ?? [];
   }
   unit(id: number): UnitView | undefined {
     return this._units.get(id);

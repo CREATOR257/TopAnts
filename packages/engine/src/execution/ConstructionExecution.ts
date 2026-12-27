@@ -1,5 +1,10 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
-import { Tick, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Structures,
+  Tick,
+  UnitType,
+} from "@openfront/engine-api/game/GameTypes";
+import { isSpeciesStructure } from "@openfront/engine-lib/SpeciesStructures";
 import {
   zInt,
   zPlayerRef,
@@ -116,6 +121,9 @@ export class ConstructionExecution implements Execution {
       this.structure.setUnderConstruction(false);
     }
     const player = this.player;
+    // Specialists are passive assets. Their completed units feed the existing
+    // population, territorial-combat and migration calculations directly.
+    if (isSpeciesStructure(this.constructionType)) return;
     switch (this.constructionType) {
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb: {
@@ -173,17 +181,7 @@ export class ConstructionExecution implements Execution {
   }
 
   private isStructure(type: UnitType): boolean {
-    switch (type) {
-      case UnitType.Port:
-      case UnitType.MissileSilo:
-      case UnitType.DefensePost:
-      case UnitType.SAMLauncher:
-      case UnitType.City:
-      case UnitType.Factory:
-        return true;
-      default:
-        return false;
-    }
+    return Structures.has(type);
   }
 
   isActive(): boolean {

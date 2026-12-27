@@ -309,7 +309,6 @@ export function columnsFor(kind: StatsTableKind): readonly ColumnDef[] {
     "warships",
     "shipTradeGoldPerMin",
     "piracyGoldPerMin",
-    "trainTradeGoldPerMin",
     "clan",
     "allies",
     "betrayals",

@@ -13,6 +13,7 @@ import {
   AdditionalNation,
   Nation as ManifestNation,
 } from "@openfront/engine-api/game/MapFiles";
+import { uniqueColonyIdentity } from "@openfront/engine-lib/ColonyNames";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 
 /**
@@ -35,19 +36,46 @@ export function createNationsForGame(
   numHumans: number,
   random: PseudoRandom,
 ): Nation[] {
-  if (gameStart.config.topAnts) {
-    return [
-      new Nation(
-        undefined,
-        new PlayerInfo(
-          "Termite Colony",
-          PlayerType.Nation,
-          null,
-          random.nextID(),
-        ),
+  const nations = createOriginalNationsForGame(
+    gameStart,
+    manifestNations,
+    additionalNations,
+    numHumans,
+    random,
+  );
+  if (!gameStart.config.topAnts) return nations;
+  const usedNames = new Set(gameStart.players.map((player) => player.username));
+  return nations.map((nation, index) => {
+    const identity = uniqueColonyIdentity(
+      nation.playerInfo.name,
+      index + 1,
+      usedNames,
+    );
+    return new Nation(
+      nation.spawnCell,
+      new PlayerInfo(
+        identity.name,
+        PlayerType.Nation,
+        null,
+        nation.playerInfo.id,
+        false,
+        null,
+        [],
+        null,
+        null,
+        identity.species,
       ),
-    ];
-  }
+    );
+  });
+}
+
+function createOriginalNationsForGame(
+  gameStart: GameStartInfo,
+  manifestNations: ManifestNation[],
+  additionalNations: AdditionalNation[],
+  numHumans: number,
+  random: PseudoRandom,
+): Nation[] {
   const toNation = (n: ManifestNation): Nation =>
     new Nation(
       n.coordinates !== undefined

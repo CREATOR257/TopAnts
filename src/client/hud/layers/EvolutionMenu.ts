@@ -1,4 +1,7 @@
-import { EVOLUTION_IDS, EvolutionId } from "@openfront/engine-api/game/Colony";
+import {
+  EvolutionId,
+  RESEARCHABLE_EVOLUTION_IDS,
+} from "@openfront/engine-api/game/Colony";
 import {
   EVOLUTIONS,
   evolutionResearchStatus,
@@ -119,7 +122,15 @@ export class EvolutionMenu extends BaseModal implements Controller {
             ${translateText("player_panel.gold")}
           </span>
         </div>
-        ${EVOLUTION_IDS.map((id) => {
+        <div class="text-xs space-y-1">
+          <p class="text-emerald-300">
+            ${translateText(`species.${colony.species}.strength`)}
+          </p>
+          <p class="text-amber-200">
+            ${translateText(`species.${colony.species}.weakness`)}
+          </p>
+        </div>
+        ${RESEARCHABLE_EVOLUTION_IDS.map((id) => {
           const definition = EVOLUTIONS[id];
           const status = evolutionResearchStatus(
             colony,
@@ -142,7 +153,7 @@ export class EvolutionMenu extends BaseModal implements Controller {
                     ),
                     level: prerequisite.level,
                   })
-                : status.reason && status.reason !== "max_level"
+                : status.reason
                   ? translateText(`evolution.status.${status.reason}`)
                   : "";
           return html`
@@ -158,7 +169,6 @@ export class EvolutionMenu extends BaseModal implements Controller {
                   <span class="text-xs text-gray-400 whitespace-nowrap"
                     >${translateText("evolution.level", {
                       level: status.level,
-                      max: definition.costs.length,
                     })}</span
                   >
                 </div>
@@ -179,9 +189,7 @@ export class EvolutionMenu extends BaseModal implements Controller {
               >
                 ${pending
                   ? translateText("evolution.researching")
-                  : status.reason === "max_level"
-                    ? translateText("evolution.researched")
-                    : translateText("evolution.research")}
+                  : translateText("evolution.research")}
                 ${status.cost !== null
                   ? html`<span
                       class="flex justify-center items-center gap-1 mt-1 text-yellow-300 tabular-nums"

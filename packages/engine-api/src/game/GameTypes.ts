@@ -1,5 +1,6 @@
 import { AllPlayersStats, ClientID } from "../Schemas";
 
+import { SpeciesId } from "./Colony";
 import { TileRef } from "./GameMap";
 import { GameUpdate, GameUpdateType } from "./GameUpdates";
 
@@ -207,6 +208,11 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
+  AntBroodChamber = "Ant Brood Chamber",
+  TermiteBastion = "Termite Bastion",
+  BeetleNursery = "Beetle Nursery",
+  SpiderWebNest = "Spider Web Nest",
+  ButterflyMigrationRoost = "Butterfly Migration Roost",
 }
 
 export enum TrainType {
@@ -236,6 +242,11 @@ export const Structures = unitTypeGroup([
   UnitType.MissileSilo,
   UnitType.Port,
   UnitType.Factory,
+  UnitType.AntBroodChamber,
+  UnitType.TermiteBastion,
+  UnitType.BeetleNursery,
+  UnitType.SpiderWebNest,
+  UnitType.ButterflyMigrationRoost,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([
@@ -328,6 +339,9 @@ export class PlayerInfo {
     // the correct flag even when multiple nations on a map share a display
     // name (e.g. India's and Pakistan's "Punjab").
     public readonly nationFlag: string | null = null,
+    // Optional startup identity for named AI colonies; saved colony state owns
+    // researched traits and identity after a player has been created.
+    public readonly speciesId?: SpeciesId,
   ) {
     this.displayName = formatPlayerDisplayName(this.name, this.clanTag);
   }

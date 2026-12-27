@@ -56,6 +56,7 @@ export class PlayerView implements PlayerLike {
   private decoder?: PatternDecoder;
   private _colony: ColonyState | null = null;
   private _colonyModifiers: ColonyModifiers = DEFAULT_COLONY_MODIFIERS;
+  private _colonySpecialists = "";
 
   /** Long-lived renderer state — mutated in place by applyUpdate(). */
   public state: PlayerState;
@@ -239,6 +240,7 @@ export class PlayerView implements PlayerLike {
       ? { species: state.species, evolutions: { ...state.evolutions } }
       : null;
     this._colonyModifiers = computeColonyModifiers(this._colony);
+    this._colonySpecialists = "";
   }
 
   colonyState(): ColonyState | null {
@@ -246,6 +248,13 @@ export class PlayerView implements PlayerLike {
   }
 
   colonyModifiers(): ColonyModifiers {
+    const specialists =
+      this.game.completedSpecialistsOwnedBy?.(this.smallID()) ?? [];
+    const signature = specialists.join(",");
+    if (signature !== this._colonySpecialists) {
+      this._colonySpecialists = signature;
+      this._colonyModifiers = computeColonyModifiers(this._colony, specialists);
+    }
     return this._colonyModifiers;
   }
 

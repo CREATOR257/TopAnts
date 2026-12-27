@@ -15,6 +15,11 @@ import {
   Versioned,
   zInt,
 } from "@openfront/engine-lib/snapshot/SnapshotType";
+import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+  speciesStructureFor,
+} from "@openfront/engine-lib/SpeciesStructures";
 import { assertNever } from "@openfront/engine-lib/Util";
 import { z } from "zod";
 import { Attack, Game, Player, Unit } from "../../game/Game";
@@ -505,7 +510,7 @@ export class NationStructureBehavior {
     const rangeSquared = range ** 2;
 
     let count = 0;
-    for (const dp of this.player.units(UnitType.DefensePost)) {
+    for (const dp of this.defensiveStructures()) {
       for (const frontTile of frontTiles) {
         if (game.euclideanDistSquared(dp.tile(), frontTile) <= rangeSquared) {
           count++;
@@ -527,15 +532,14 @@ export class NationStructureBehavior {
     frontTiles: TileRef[],
     minDist: number,
     maxDist: number,
+    type: UnitType = UnitType.DefensePost,
   ): TileRef | null {
     if (frontTiles.length === 0) return null;
     const game = this.game;
     const player = this.player;
 
     const spreadRangeSquared = (game.config().defensePostRange() * 1.5) ** 2;
-    const existingDPTiles = player
-      .units(UnitType.DefensePost)
-      .map((u) => u.tile());
+    const existingDPTiles = this.defensiveStructures().map((u) => u.tile());
     const nearExistingPost = (t: TileRef) =>
       existingDPTiles.some(
         (dp) => game.euclideanDistSquared(t, dp) < spreadRangeSquared,
@@ -566,10 +570,20 @@ export class NationStructureBehavior {
         if (nearestSquared < minSquared) break;
       }
       if (nearestSquared < minSquared || nearestSquared > maxSquared) continue;
-      if (!player.canBuild(UnitType.DefensePost, t)) continue;
+      if (!player.canBuild(type, t)) continue;
       return t;
     }
     return null;
+  }
+
+  private defensiveStructures(): Unit[] {
+    return this.game.config().gameConfig().topAnts
+      ? this.player.units([
+          UnitType.DefensePost,
+          UnitType.TermiteBastion,
+          UnitType.SpiderWebNest,
+        ])
+      : this.player.units(UnitType.DefensePost);
   }
 
   private isOnStructureCooldown(): boolean {
@@ -667,6 +681,10 @@ export class NationStructureBehavior {
       return true;
     }
 
+    if (config.gameConfig().topAnts && this.maybeBuildSpeciesStructure()) {
+      return true;
+    }
+
     // Build order for non-city structures (priority order)
     const buildOrder: UnitType[] = [
       UnitType.Port,
@@ -719,6 +737,45 @@ export class NationStructureBehavior {
     }
 
     return false;
+  }
+
+  /** Add one specialist opportunity after every two ordinary placements. */
+  private maybeBuildSpeciesStructure(): boolean {
+    const game = this.game;
+    const player = this.player;
+    if (!game.config().gameConfig().topAnts) return false;
+    const colony = player.colonyState();
+    if (!colony || this.placementsCount % 3 !== 2) return false;
+    // Establish the original population and economy before the specialization.
+    if (
+      !player.units(UnitType.City).some((u) => !u.isUnderConstruction()) ||
+      !player.units(UnitType.Factory).some((u) => !u.isUnderConstruction())
+    ) {
+      return false;
+    }
+    const type = speciesStructureFor(colony.species);
+    if (game.config().isUnitDisabled(type)) return false;
+    const definition = specialistStructureDefinition(type);
+    const target =
+      definition.maxPerColony ??
+      Math.min(3, Math.max(1, Math.floor(this.cityCount() / 2)));
+    if (player.units(type).length >= target) return false;
+    // Keep an affordable original fortification/nest reserve after purchasing.
+    const reserve =
+      this.cost(UnitType.City) < 250_000n ? this.cost(UnitType.City) : 250_000n;
+    if (player.gold() < this.cost(type) + reserve) return false;
+    const tile =
+      definition.range === undefined
+        ? this.structureSpawnTile(type)
+        : this.findDefensePostTile(
+            Array.from(player.borderTiles()),
+            game.config().defensePostRange() * PROACTIVE_DEFENSE_POST_MIN_DIST,
+            game.config().defensePostRange() * PROACTIVE_DEFENSE_POST_MAX_DIST,
+            type,
+          );
+    if (tile === null || player.canBuild(type, tile) === false) return false;
+    game.addExecution(new ConstructionExecution(player, type, tile));
+    return true;
   }
 
   // Cities owned, or a territory-based equivalent when cities are disabled
@@ -1207,6 +1264,7 @@ export class NationStructureBehavior {
   private structureSpawnTileValue(
     type: UnitType,
   ): ((tile: TileRef) => number) | null {
+    if (isSpeciesStructure(type)) return this.cityValue();
     switch (type) {
       case UnitType.City:
         return this.cityValue();

@@ -1,3 +1,4 @@
+import { SPECIES_IDS, SpeciesId } from "@openfront/engine-api/game/Colony";
 import {
   Difficulty,
   GameMapSize,
@@ -100,7 +101,7 @@ type StartPreparation = {
 const DEFAULT_OPTIONS = {
   selectedMap: isTopAntsOffline() ? topAntsDefaultMap : GameMapType.World,
   selectedDifficulty: Difficulty.Easy,
-  bots: isTopAntsOffline() ? 0 : 400,
+  bots: 400,
   infiniteGold: false,
   infiniteTroops: false,
   compactMap: false,
@@ -172,10 +173,11 @@ export class SinglePlayerModal extends BaseModal {
   protected routerName = "single-player";
 
   @state() private selectedMap: GameMapType = DEFAULT_OPTIONS.selectedMap;
+  @state() private selectedSpecies: SpeciesId = "ants";
   @state() private selectedDifficulty: Difficulty =
     DEFAULT_OPTIONS.selectedDifficulty;
-  @state() private nations: number = isTopAntsOffline() ? 1 : 0;
-  @state() private defaultNationCount: number = isTopAntsOffline() ? 1 : 0;
+  @state() private nations: number = 0;
+  @state() private defaultNationCount: number = 0;
   @state() private bots: number = DEFAULT_OPTIONS.bots;
   @state() private infiniteGold: boolean = DEFAULT_OPTIONS.infiniteGold;
   @state() private infiniteTroops: boolean = DEFAULT_OPTIONS.infiniteTroops;
@@ -501,11 +503,7 @@ export class SinglePlayerModal extends BaseModal {
         <div
           class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 pt-4 pb-6 mr-1 mx-auto w-full max-w-5xl"
         >
-          ${isTopAntsOffline()
-            ? html`<p class="mb-4 text-sm text-white/60">
-                ${translateText("topants.land_maps")}
-              </p>`
-            : null}
+          ${isTopAntsOffline() ? this.renderSpeciesSelector() : null}
           <game-config-settings
             class="block"
             .sectionGapClass=${"space-y-6"}
@@ -616,6 +614,43 @@ export class SinglePlayerModal extends BaseModal {
     `;
   }
 
+  private renderSpeciesSelector(): TemplateResult {
+    return html`<section class="mb-6 space-y-2">
+      <label
+        for="topants-species"
+        class="block text-sm font-semibold text-white/80"
+        >${translateText("topants.choose_species")}</label
+      >
+      <select
+        id="topants-species"
+        class="w-full sm:w-64 p-3 rounded-xl border border-white/20 bg-slate-800 text-white"
+        .value=${this.selectedSpecies}
+        @change=${(event: Event) => {
+          const value = (event.target as HTMLSelectElement).value;
+          if (SPECIES_IDS.includes(value as SpeciesId)) {
+            this.selectedSpecies = value as SpeciesId;
+          }
+        }}
+      >
+        ${SPECIES_IDS.map(
+          (species) =>
+            html`<option value=${species}>
+              ${translateText(`species.${species}.name`)}
+            </option>`,
+        )}
+      </select>
+      <p class="text-xs text-emerald-300" data-species-strength>
+        ${translateText(`species.${this.selectedSpecies}.strength`)}
+      </p>
+      <p class="text-xs text-amber-200" data-species-weakness>
+        ${translateText(`species.${this.selectedSpecies}.weakness`)}
+      </p>
+      <p class="text-xs text-white/60">
+        ${translateText(`species.${this.selectedSpecies}.specialist`)}
+      </p>
+    </section>`;
+  }
+
   // Check if any options other than map and difficulty have been changed from defaults
   private hasOptionsChanged(): boolean {
     return (
@@ -687,12 +722,13 @@ export class SinglePlayerModal extends BaseModal {
     // left the previous attempt in flight.
     this.starting = false;
     this.selectedMap = DEFAULT_OPTIONS.selectedMap;
+    this.selectedSpecies = "ants";
     this.selectedDifficulty = DEFAULT_OPTIONS.selectedDifficulty;
     this.gameMode = DEFAULT_OPTIONS.gameMode;
     this.useRandomMap = DEFAULT_OPTIONS.useRandomMap;
     this.bots = DEFAULT_OPTIONS.bots;
-    this.nations = isTopAntsOffline() ? 1 : 0;
-    this.defaultNationCount = isTopAntsOffline() ? 1 : 0;
+    this.nations = 0;
+    this.defaultNationCount = 0;
     this.infiniteGold = DEFAULT_OPTIONS.infiniteGold;
     this.infiniteTroops = DEFAULT_OPTIONS.infiniteTroops;
     this.compactMap = DEFAULT_OPTIONS.compactMap;
@@ -727,10 +763,6 @@ export class SinglePlayerModal extends BaseModal {
   }
 
   private handleSelectRandomMap() {
-    if (isTopAntsOffline()) {
-      this.handleMapSelection(topAntsDefaultMap);
-      return;
-    }
     this.useRandomMap = true;
     this.selectedMap = getRandomMapType();
     void this.loadNationCount();
@@ -1218,26 +1250,15 @@ export class SinglePlayerModal extends BaseModal {
                 ...(isTopAntsOffline()
                   ? {
                       topAnts: true,
+                      topAntsSpecies: this.selectedSpecies,
                       gameMap: topAntsSkirmishMaps.includes(this.selectedMap)
                         ? this.selectedMap
                         : topAntsDefaultMap,
-                      gameMapSize: GameMapSize.Normal,
-                      gameMode: GameMode.FFA,
-                      bots: 0,
-                      nations: 1,
-                      infiniteGold: false,
-                      infiniteTroops: false,
-                      instantBuild: false,
-                      randomSpawn: false,
-                      donateGold: false,
-                      donateTroops: false,
-                      disabledUnits: [],
                       waterNukes: false,
                       doomsdayClock: {
                         enabled: false,
                         speed: "normal" as const,
                       },
-                      overtime: { enabled: false },
                     }
                   : {}),
               },
@@ -1271,11 +1292,6 @@ export class SinglePlayerModal extends BaseModal {
   }
 
   private async loadNationCount() {
-    if (isTopAntsOffline()) {
-      this.nations = 1;
-      this.defaultNationCount = 1;
-      return;
-    }
     const currentMap = this.selectedMap;
     try {
       const mapData = this.mapLoader.getMapData(currentMap);

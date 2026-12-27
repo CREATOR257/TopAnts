@@ -180,6 +180,27 @@ describe("PlayerStatsTable", () => {
     });
   });
 
+  it("shows captured specialist structures with their own labels and stat columns", async () => {
+    const table = await renderTable({
+      ...stats,
+      units: { ...stats.units, webnest: [161n, 162n, 163n, 164n] },
+    });
+    expect(
+      columnsOf(
+        table,
+        "player_stats_table.building_stats",
+        "unit_type.spider_web_nest",
+      ),
+    ).toEqual({
+      "player_stats_table.building": "unit_type.spider_web_nest",
+      "player_stats_table.built": "161",
+      "player_stats_table.destroyed": "162",
+      "player_stats_table.captured": "163",
+      "player_stats_table.lost": "164",
+    });
+    expect(table.textContent).not.toContain("unit_type.ant_brood_chamber");
+  });
+
   it("shows nuke columns in launched/landed/intercepted order", async () => {
     const table = await renderTable(stats);
 

@@ -14,6 +14,8 @@ export interface GridMotionPlan {
   planId: number;
   startTick: number;
   ticksPerStep: number;
+  speedPercent?: number;
+  speedRemainder?: number;
   path: Uint32Array;
 }
 
@@ -27,6 +29,8 @@ interface TrainMotionPlan {
   usedTilesBuf: Uint32Array;
   usedHead: number;
   usedLen: number;
+  usedTotal: number;
+  carCursors: Uint32Array;
   lastAdvancedTick: number;
 }
 
@@ -42,17 +46,24 @@ export interface PlannedUnits {
 
 const asUint32 = (a: ArrayLike<number>): Uint32Array =>
   a instanceof Uint32Array ? a : Uint32Array.from(a);
+const NO_MOVEMENT: readonly number[] = [];
 
 export class MotionPlanResolver {
   private readonly grid = new Map<number, GridMotionPlan>();
   private readonly trains = new Map<number, TrainMotionPlan>();
   private readonly trainUnitToEngine = new Map<number, number>();
+  private readonly trainStepPaths = new Map<number, number[]>();
   private readonly idsCache: number[] = [];
   private idsDirty = true;
 
   /** Grid plans by unit id (nuke telegraphs and the attack panel read them). */
   gridPlans(): ReadonlyMap<number, GridMotionPlan> {
     return this.grid;
+  }
+
+  /** Actual rail tiles traversed in the last update, for render-only smoothing. */
+  trainStepPath(unitId: number): readonly number[] {
+    return this.trainStepPaths.get(unitId) ?? NO_MOVEMENT;
   }
 
   /**
@@ -88,6 +99,12 @@ export class MotionPlanResolver {
           planId: record.planId,
           startTick: record.startTick,
           ticksPerStep: record.ticksPerStep,
+          ...(record.speedPercent === undefined
+            ? {}
+            : {
+                speedPercent: record.speedPercent,
+                speedRemainder: record.speedRemainder ?? 0,
+              }),
           path: asUint32(record.path),
         });
       } else {
@@ -108,6 +125,8 @@ export class MotionPlanResolver {
           ),
           usedHead: 0,
           usedLen: 0,
+          usedTotal: 0,
+          carCursors: new Uint32Array(carUnitIds.length),
           lastAdvancedTick: record.startTick,
         });
         this.trainUnitToEngine.set(record.engineUnitId, record.engineUnitId);
@@ -136,15 +155,20 @@ export class MotionPlanResolver {
     const plan = this.trains.get(engineId);
     if (plan === undefined) return;
     this.trains.delete(engineId);
+    this.trainStepPaths.delete(engineId);
     this.idsDirty = true;
     this.trainUnitToEngine.delete(engineId);
     for (const carId of plan.carUnitIds) {
-      if (carId !== 0) this.trainUnitToEngine.delete(carId);
+      if (carId !== 0) {
+        this.trainUnitToEngine.delete(carId);
+        this.trainStepPaths.delete(carId);
+      }
     }
   }
 
   /** Advance every plan to `tick`. */
   advance(tick: number, units: PlannedUnits): void {
+    this.trainStepPaths.clear();
     this.advanceGrid(tick, units);
     this.advanceTrains(tick, units);
   }
@@ -159,7 +183,14 @@ export class MotionPlanResolver {
       }
       const dt = tick - plan.startTick;
       const stepIndex =
-        dt <= 0 ? 0 : Math.floor(dt / Math.max(1, plan.ticksPerStep));
+        dt <= 0
+          ? 0
+          : Math.floor(
+              (Math.floor(dt / Math.max(1, plan.ticksPerStep)) *
+                (plan.speedPercent ?? 100) +
+                (plan.speedRemainder ?? 0)) /
+                100,
+            );
       const lastIndex = plan.path.length - 1;
       const newTile = plan.path[Math.max(0, Math.min(lastIndex, stepIndex))];
       if (newTile !== tile) {
@@ -191,6 +222,7 @@ export class MotionPlanResolver {
       const cap = plan.usedTilesBuf.length;
       const pushUsed = (tile: number) => {
         if (cap === 0) return;
+        plan.usedTotal++;
         if (plan.usedLen < cap) {
           plan.usedTilesBuf[(plan.usedHead + plan.usedLen) % cap] = tile;
           plan.usedLen++;
@@ -219,6 +251,12 @@ export class MotionPlanResolver {
           const carTile = units.tileOf(carId);
           if (carTile === undefined) continue;
           const tile = usedGet((i + 1) * plan.spacing + 2);
+          if (tile !== null) {
+            const carCursor =
+              plan.usedTotal - plan.usedLen + (i + 1) * plan.spacing + 2;
+            this.appendTrainPath(carId, path, plan.carCursors[i], carCursor);
+            plan.carCursors[i] = carCursor;
+          }
           if (tile !== null && tile !== carTile) {
             units.move(carId, tile);
             didMove = true;
@@ -226,6 +264,7 @@ export class MotionPlanResolver {
         }
 
         const newEngineTile = path[plan.cursor];
+        this.appendTrainPath(engineId, path, cursor, plan.cursor);
         if (newEngineTile !== units.tileOf(engineId)) {
           units.move(engineId, newEngineTile);
           didMove = true;
@@ -238,5 +277,22 @@ export class MotionPlanResolver {
       if (!didMove && plan.cursor >= lastIndex) stale.push(engineId);
     }
     for (const engineId of stale) this.clearTrainPlan(engineId);
+  }
+
+  private appendTrainPath(
+    unitId: number,
+    path: Uint32Array,
+    from: number,
+    to: number,
+  ): void {
+    if (from >= to) return;
+    let traversed = this.trainStepPaths.get(unitId);
+    if (traversed === undefined) {
+      traversed = [path[from]];
+      this.trainStepPaths.set(unitId, traversed);
+    }
+    for (let index = from + 1; index <= to; index++) {
+      traversed.push(path[index]);
+    }
   }
 }

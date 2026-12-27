@@ -96,10 +96,20 @@ export class HelpModal extends BaseModal {
           ${this.renderKey(keybinds.buildDefensePost)}
           ${translateText("unit_type.defense_post")}
         </p>
+        <p>
+          ${this.renderKey(keybinds.buildFactory)}
+          ${translateText("unit_type.factory")} ·
+          ${this.renderKey(keybinds.boatAttack)}
+          ${translateText("unit_type.boat")}
+        </p>
         <h2 class="text-xl text-blue-200 font-bold">
           ${translateText("topants.help_structures_title")}
         </h2>
         <p>${translateText("topants.help_structures")}</p>
+        <p>${translateText("topants.help_species")}</p>
+        <p>${translateText("topants.help_food")}</p>
+        <p>${translateText("topants.help_trails")}</p>
+        <p>${translateText("topants.help_migration")}</p>
         <h2 class="text-xl text-blue-200 font-bold">
           ${translateText("evolution.title")}
         </h2>

@@ -39,6 +39,10 @@ import { CrosshairPass } from "./passes/CrosshairPass";
 import { DefenseCoveragePass } from "./passes/DefenseCoveragePass";
 import { FalloutBloomPass } from "./passes/FalloutBloomPass";
 import { FalloutLightPass } from "./passes/FalloutLightPass";
+import {
+  FoodHotspotPass,
+  type FoodHotspotMarker,
+} from "./passes/FoodHotspotPass";
 import { FxPass } from "./passes/fx-pass";
 import { LightmapPass } from "./passes/LightmapPass";
 import { MapLayerPass } from "./passes/MapLayerPass";
@@ -138,6 +142,7 @@ export class GPURenderer {
   private samRadiusPass: SAMRadiusPass;
   private crosshairPass: CrosshairPass;
   private railroadPass: RailroadPass;
+  private foodHotspotPass: FoodHotspotPass | null;
   private barPass: BarPass;
   private worldTextPass: WorldTextPass;
   private selectionBoxPass: SelectionBoxPass;
@@ -551,6 +556,9 @@ export class GPURenderer {
       terrainBytes,
       this.settings,
     );
+    this.foodHotspotPass = config.gameConfig().topAnts
+      ? new FoodHotspotPass(gl)
+      : null;
 
     // --- Range circle (ghost preview radius) ---
     this.rangeCirclePass = new RangeCirclePass(gl);
@@ -904,6 +912,14 @@ export class GPURenderer {
     this.railroadPass.uploadRailroadState(data);
   }
 
+  updateFoodHotspots(markers: readonly FoodHotspotMarker[]): void {
+    this.foodHotspotPass?.update(markers);
+  }
+
+  setFoodHotspotFocus(id: number | null, showRanges: boolean): void {
+    this.foodHotspotPass?.setFocus(id, showRanges);
+  }
+
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {
     this.lastUnits = units;
     this.frameTick++;
@@ -957,7 +973,12 @@ export class GPURenderer {
     const posts: { x: number; y: number; ownerID: number }[] = [];
     const w = this.mapW;
     for (const u of units.values()) {
-      if (u.unitType === "Defense Post" && !u.underConstruction) {
+      if (
+        (u.unitType === "Defense Post" ||
+          u.unitType === "Termite Bastion" ||
+          u.unitType === "Spider Web Nest") &&
+        !u.underConstruction
+      ) {
         posts.push({
           x: u.pos % w,
           y: (u.pos - (u.pos % w)) / w,
@@ -1363,6 +1384,7 @@ export class GPURenderer {
     this.spawnOverlayPass.draw(cam);
     if (pe.borderStamp) this.borderStampPass.draw(cam);
     if (pe.railroad) this.railroadPass.draw(cam, zoom);
+    this.foodHotspotPass?.draw(cam, zoom);
     if (pe.unit) this.unitPass.drawGround(cam);
     if (pe.falloutBloom) this.bloomPass.draw(cam, this.frameTick);
     this.samRadiusPass.draw(cam);
@@ -1503,6 +1525,7 @@ export class GPURenderer {
     this.spawnOverlayPass.dispose();
     this.smallPlayerGlowPass.dispose();
     this.railroadPass.dispose();
+    this.foodHotspotPass?.dispose();
     this.rangeCirclePass.dispose();
     this.samRadiusPass.dispose();
     this.crosshairPass.dispose();

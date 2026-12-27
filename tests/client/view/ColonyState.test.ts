@@ -9,7 +9,7 @@ describe("PlayerView colony updates", () => {
       data: { colony: { species: "ants", evolutions } },
     });
     const modifiers = player.colonyModifiers();
-    expect(modifiers.reproduction).toBeCloseTo(1.21);
+    expect(modifiers.reproduction).toBeCloseTo(1.32);
     expect(modifiers.capacity).toBe(1.05);
     evolutions.brood = 2;
     expect(player.colonyState()?.evolutions.brood).toBe(1);
@@ -24,9 +24,20 @@ describe("PlayerView colony updates", () => {
       id: player.id(),
       colony: { species: "ants", evolutions: { brood: 2, capacity: 1 } },
     });
-    expect(player.colonyModifiers().reproduction).toBeCloseTo(1.32);
+    expect(player.colonyModifiers().reproduction).toBeCloseTo(1.44);
     expect(player.colonyModifiers().capacity).toBeCloseTo(1.155);
     expect(player.colonyModifiers()).not.toBe(modifiers);
+    player.applyUpdate({
+      type: GameUpdateType.Player,
+      id: player.id(),
+      colony: {
+        species: "ants",
+        evolutions: { brood: 20, capacity: 5, swarm: 20 },
+      },
+    });
+    expect(player.colonyModifiers().reproduction).toBeCloseTo(3.6);
+    expect(player.colonyModifiers().capacity).toBeCloseTo(1.575);
+    expect(player.colonyModifiers().attackerLoss).toBeCloseTo(0.9 / 2.9);
   });
 
   it("preserves neutral upstream behavior and accepts explicit colony removal", () => {
@@ -37,13 +48,20 @@ describe("PlayerView colony updates", () => {
       capacity: 1,
       attackerLoss: 1,
       fortification: 1,
+      defenceResistance: 1,
+      neutralExpansionCost: 1,
+      openGroundAttackCost: 1,
+      migrationSpeed: 1,
+      reproductionNutrientCost: 0,
     });
     player.applyUpdate({
       type: GameUpdateType.Player,
       id: player.id(),
       colony: { species: "termites", evolutions: { chambers: 1 } },
     });
-    expect(player.colonyModifiers().fortification).toBeCloseTo(1.3225);
+    expect(player.colonyModifiers().fortification).toBe(1);
+    expect(player.colonyModifiers().neutralExpansionCost).toBeCloseTo(1 / 0.85);
+    expect(player.colonyModifiers().defenceResistance).toBeCloseTo(1.1);
     player.applyUpdate({
       type: GameUpdateType.Player,
       id: player.id(),

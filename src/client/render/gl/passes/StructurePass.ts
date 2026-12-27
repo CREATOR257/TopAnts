@@ -16,14 +16,7 @@
  */
 
 import type { GhostPreviewData, RendererConfig, UnitState } from "../../types";
-import {
-  UT_CITY,
-  UT_DEFENSE_POST,
-  UT_FACTORY,
-  UT_MISSILE_SILO,
-  UT_PORT,
-  UT_SAM_LAUNCHER,
-} from "../../types";
+import { STRUCTURE_ATLAS_ORDER } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
 import type { RenderSettings } from "../RenderSettings";
 import {
@@ -34,10 +27,15 @@ import {
 import { createProgram, shaderSrc } from "../utils/GlUtils";
 
 import { assetUrl } from "@openfront/shared/AssetUrls";
+import { isTopAntsOffline } from "../../../TopAntsMode";
 import structureFragSrc from "../shaders/structure/structure.frag.glsl?raw";
 import structureVertSrc from "../shaders/structure/structure.vert.glsl?raw";
 
-const iconAtlasUrl = assetUrl("atlases/topants-icon-atlas.svg");
+const iconAtlasUrl = assetUrl(
+  isTopAntsOffline()
+    ? "atlases/topants-icon-atlas.svg"
+    : "atlases/icon-atlas.png",
+);
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -47,14 +45,9 @@ const iconAtlasUrl = assetUrl("atlases/topants-icon-atlas.svg");
  * Structure types in atlas column order.
  * Index = atlas column index.
  */
-const STRUCTURE_ORDER = [
-  UT_CITY,
-  UT_PORT,
-  UT_FACTORY,
-  UT_DEFENSE_POST,
-  UT_SAM_LAUNCHER,
-  UT_MISSILE_SILO,
-] as const;
+const STRUCTURE_ORDER = isTopAntsOffline()
+  ? STRUCTURE_ATLAS_ORDER
+  : STRUCTURE_ATLAS_ORDER.slice(0, 6);
 
 const ATLAS_COLS = STRUCTURE_ORDER.length;
 

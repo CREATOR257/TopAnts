@@ -1,11 +1,16 @@
+import { SPECIES_IDS } from "@openfront/engine-api/game/Colony";
 import {
+  Difficulty,
+  GameMapSize,
   GameMapType,
   GameMode,
   GameType,
+  maps,
 } from "@openfront/engine-api/game/GameTypes";
 import type { GameStartInfo } from "@openfront/engine-api/Schemas";
 import { EventBus } from "@openfront/shared/EventBus";
 import type { ServerMessage } from "@openfront/shared/WireSchemas";
+import { render } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/client/TopAntsMode", () => ({
@@ -32,6 +37,7 @@ import { crazyGamesSDK } from "../../src/client/CrazyGamesSDK";
 import { LocalServer } from "../../src/client/LocalServer";
 import { startSingleplayerHeartbeat } from "../../src/client/SingleplayerHeartbeat";
 import "../../src/client/SinglePlayerModal";
+import { topAntsSkirmishMaps } from "../../src/client/TopAntsSkirmish";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -65,10 +71,16 @@ describe("TopAnts offline runtime", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("starts exactly one human against one AI through the existing singleplayer event", async () => {
+  it("starts one human with the original World map, bot count and manifest nations offline", async () => {
     const fetch = vi.fn(() => Promise.reject(new Error("Network unavailable")));
     vi.stubGlobal("fetch", fetch);
     const modal = document.createElement("single-player-modal") as any;
+    modal.mapLoader = {
+      getMapData: () => ({
+        manifest: async () => ({ nations: Array(150).fill({}) }),
+      }),
+    };
+    await modal.loadNationCount();
     const events: any[] = [];
     modal.addEventListener("join-lobby", (event: Event) =>
       events.push((event as CustomEvent).detail),
@@ -79,16 +91,122 @@ describe("TopAnts offline runtime", () => {
     expect(events[0].gameStartInfo.players).toHaveLength(1);
     expect(events[0].gameStartInfo.config).toMatchObject({
       topAnts: true,
+      topAntsSpecies: "ants",
       gameType: GameType.Singleplayer,
-      gameMap: GameMapType.TheBox,
+      gameMap: GameMapType.World,
       gameMode: GameMode.FFA,
-      nations: 1,
-      bots: 0,
+      nations: "default",
+      bots: 400,
       infiniteGold: false,
       infiniteTroops: false,
     });
     expect(crazyGamesSDK.requestMidgameAd).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("lets every insect species start through the same offline match setup", async () => {
+    for (const species of SPECIES_IDS) {
+      const modal = document.createElement("single-player-modal") as any;
+      const container = document.createElement("div");
+      render(modal.renderSpeciesSelector(), container);
+      const select = container.querySelector("select")!;
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(
+        SPECIES_IDS,
+      );
+      select.value = species;
+      select.dispatchEvent(new Event("change"));
+      expect(modal.selectedSpecies).toBe(species);
+      const events: any[] = [];
+      modal.addEventListener("join-lobby", (event: Event) =>
+        events.push((event as CustomEvent).detail),
+      );
+      await modal.startGame();
+      expect(events[0].gameStartInfo.config.topAntsSpecies).toBe(species);
+      expect(events[0].gameStartInfo.players).toHaveLength(1);
+    }
+  });
+
+  it("retains every original map and the selected bot, nation, difficulty and compact-map settings", async () => {
+    expect(topAntsSkirmishMaps).toEqual(maps.map((map) => map.type));
+    const fetch = vi.fn(() => Promise.reject(new Error("Network unavailable")));
+    vi.stubGlobal("fetch", fetch);
+    const modal = document.createElement("single-player-modal") as any;
+    const events: any[] = [];
+    modal.addEventListener("join-lobby", (event: Event) =>
+      events.push((event as CustomEvent).detail),
+    );
+    modal.selectedMap = GameMapType.ArchipelagoSea;
+    modal.bots = 38;
+    modal.nations = 8;
+    modal.defaultNationCount = 50;
+    modal.selectedDifficulty = Difficulty.Hard;
+    modal.compactMap = true;
+    modal.overtime = true;
+    modal.overtimeStartMinutes = 25;
+    await modal.startGame();
+    expect(events[0].gameStartInfo.config).toMatchObject({
+      topAnts: true,
+      gameMap: GameMapType.ArchipelagoSea,
+      gameMapSize: GameMapSize.Compact,
+      difficulty: Difficulty.Hard,
+      nations: 8,
+      bots: 38,
+      waterNukes: false,
+      doomsdayClock: { enabled: false },
+      overtime: { enabled: true, startMinutes: 25 },
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows working original bot and nation sliders alongside difficulty and compact-map controls", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ name: "Map", nations: [] }),
+      })),
+    );
+    const modal = document.createElement("single-player-modal") as any;
+    modal.defaultNationCount = 150;
+    modal.nations = 150;
+    const container = document.createElement("div");
+    document.body.append(container);
+    try {
+      render(modal.renderBody(), container);
+      const settings = container.querySelector("game-config-settings") as any;
+      await settings.updateComplete;
+      const bots = settings.querySelector(
+        'fluent-slider[labelKey="game_settings.bots"]',
+      ) as any;
+      const nations = settings.querySelector(
+        'fluent-slider[labelKey="game_settings.nations"]',
+      ) as any;
+      expect(bots.value).toBe(400);
+      expect(nations.value).toBe(150);
+      bots.dispatchEvent(
+        new CustomEvent("value-changed", { detail: { value: 80 } }),
+      );
+      nations.dispatchEvent(
+        new CustomEvent("value-changed", { detail: { value: 12 } }),
+      );
+      expect(modal.bots).toBe(80);
+      expect(modal.nations).toBe(12);
+      const text = settings.textContent;
+      expect(text).toContain("difficulty.medium");
+      expect(text).toContain("game_settings.compact_map");
+      expect(text).not.toContain("game_settings.water_nukes");
+      expect(text).not.toContain("game_settings.doomsday_clock");
+    } finally {
+      container.remove();
+    }
   });
 
   it("relays attacks as stamped local turns and ends without heartbeat or archival", async () => {

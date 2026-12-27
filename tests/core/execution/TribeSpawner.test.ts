@@ -5,6 +5,7 @@ import {
   PlayerType,
 } from "@openfront/engine-api/game/GameTypes";
 import { GameID } from "@openfront/engine-api/Schemas";
+import { uniqueColonyIdentity } from "@openfront/engine-lib/ColonyNames";
 import type { Game } from "@openfront/engine/game/Game";
 import { vi } from "vitest";
 import { setup } from "../../util/Setup";
@@ -46,6 +47,66 @@ describe("TribeSpawner", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  test.each([[], ["Purchased One", "Purchased Two"]])(
+    "TopAnts themes bot names while preserving original seeded IDs and spawns (%j)",
+    async (...purchasedNames: string[]) => {
+      const original = await setup("plains", {
+        bots: 12,
+        gameMap: GameMapType.Asia,
+      });
+      const topAnts = await setup("plains", {
+        bots: 12,
+        gameMap: GameMapType.Asia,
+        topAnts: true,
+      });
+      mockResolveTribeNameData.mockReturnValue({
+        prefixes: ["Roman", "Viking"],
+        suffixes: ["Empire", "Throng"],
+        customTribes: [
+          { name: "Positioned Country", coordinates: [10, 10] },
+          { name: "Another Country" },
+        ],
+      });
+      const originalExecs = new TribeSpawner(original, GAME_ID).spawnTribes(
+        12,
+        purchasedNames,
+      );
+      const topAntsExecs = new TribeSpawner(topAnts, GAME_ID).spawnTribes(
+        12,
+        purchasedNames,
+      );
+      original.addExecution(...originalExecs);
+      topAnts.addExecution(...topAntsExecs);
+      for (let tick = 0; tick < 2; tick++) {
+        original.executeNextTick();
+        topAnts.executeNextTick();
+      }
+      const before = original.players();
+      const after = topAnts.players();
+      expect(after).toHaveLength(12);
+      const usedNames = new Set<string>();
+      expect(after.map((bot) => bot.name())).toEqual(
+        before.map(
+          (bot, index) =>
+            uniqueColonyIdentity(bot.name(), index + 1, usedNames).name,
+        ),
+      );
+      expect(
+        after.map((bot) => [bot.id(), bot.spawnTile(), bot.numTilesOwned()]),
+      ).toEqual(
+        before.map((bot) => [bot.id(), bot.spawnTile(), bot.numTilesOwned()]),
+      );
+      expect(
+        after.every(
+          (bot) =>
+            bot.info().nationFlag === null &&
+            bot.colonyState()?.species === bot.info().speciesId,
+        ),
+      ).toBe(true);
+      expect(before.map((bot) => bot.name())).toContain("Positioned Country");
+    },
+  );
 
   test("positioned tribes spawn before random tribes", async () => {
     const game = await setup("plains", { bots: 3, gameMap: GameMapType.Asia });

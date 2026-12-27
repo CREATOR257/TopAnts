@@ -14,6 +14,10 @@ import { NukeType } from "@openfront/engine-api/StatsSchemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
 import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+} from "@openfront/engine-lib/SpeciesStructures";
+import {
   assertNever,
   sigmoid,
   toInt,
@@ -43,6 +47,9 @@ export interface AttackLogicInput {
   /** Cached colony modifiers; absent values preserve the upstream formula. */
   attackerLossMultiplier?: number;
   fortificationMultiplier?: number;
+  defenceResistanceMultiplier?: number;
+  neutralExpansionCostMultiplier?: number;
+  openGroundAttackCostMultiplier?: number;
 }
 
 export interface AttackLogicResult {
@@ -217,6 +224,12 @@ export class EngineConfig extends Config {
     return Math.max(1, Math.floor(rate / this.trainSaturation(numTrainUnits)));
   }
 
+  /** Foraging chambers produce nutrients independently of trail deliveries. */
+  factoryGoldPerSecond(level: number, player: PlayerLike): Gold {
+    if (!this._gameConfig.topAnts) return 0n;
+    return toInt(500 * level * this.goldMultiplierFor(player));
+  }
+
   trainGold(
     rel: "self" | "team" | "ally" | "other",
     citiesVisited: number,
@@ -314,6 +327,16 @@ export class EngineConfig extends Config {
   }
 
   private unitCost(type: UnitType): EngineUnitInfo["cost"] {
+    if (isSpeciesStructure(type)) {
+      const definition = specialistStructureDefinition(type);
+      return this.costWrapper(
+        (numUnits) =>
+          definition.maxCost === undefined
+            ? definition.cost
+            : Math.min(definition.maxCost, (numUnits + 1) * definition.cost),
+        type,
+      );
+    }
     switch (type) {
       case UnitType.Warship:
         return this.costWrapper(
@@ -501,6 +524,13 @@ export class EngineConfig extends Config {
     const { attackTroops, attacker, defender } = input;
     let { mag, tileCost } = terrainAttackBase(input.terrain);
 
+    if (defender !== null) {
+      mag *= input.defenceResistanceMultiplier ?? 1;
+      tileCost *= input.defenceResistanceMultiplier ?? 1;
+      mag *= input.openGroundAttackCostMultiplier ?? 1;
+      tileCost *= input.openGroundAttackCostMultiplier ?? 1;
+    }
+
     if (defender !== null && input.defenderHasDefensePost) {
       mag *=
         this.defensePostDefenseBonus() * (input.fortificationMultiplier ?? 1);
@@ -523,7 +553,7 @@ export class EngineConfig extends Config {
             (TERRA_NULLIUS_COST_SCALE * tileCost) / attackTroops,
             TERRA_NULLIUS_MIN_COST,
             TERRA_NULLIUS_MAX_COST,
-          ) / tickBudget,
+          ) * (input.neutralExpansionCostMultiplier ?? 1) / tickBudget,
       };
     }
 

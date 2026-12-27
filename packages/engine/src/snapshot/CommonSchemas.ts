@@ -1,3 +1,4 @@
+import { SPECIES_IDS } from "@openfront/engine-api/game/Colony";
 import {
   Cell,
   Nation,
@@ -18,6 +19,7 @@ export const PlayerInfoSchema = z.object({
   friends: z.array(z.string()),
   teamIndex: z.number().int().nullable(),
   nationFlag: z.string().nullable(),
+  speciesId: z.enum(SPECIES_IDS).optional(),
 });
 export type PlayerInfoData = z.infer<typeof PlayerInfoSchema>;
 
@@ -32,6 +34,7 @@ export function playerInfoData(info: PlayerInfo): PlayerInfoData {
     friends: [...info.friends],
     teamIndex: info.teamIndex,
     nationFlag: info.nationFlag,
+    ...(info.speciesId === undefined ? {} : { speciesId: info.speciesId }),
   };
 }
 
@@ -46,6 +49,7 @@ export function newPlayerInfo(d: PlayerInfoData): PlayerInfo {
     d.friends,
     d.teamIndex,
     d.nationFlag,
+    d.speciesId,
   );
 }
 

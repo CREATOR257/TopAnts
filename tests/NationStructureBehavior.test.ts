@@ -819,7 +819,10 @@ describe("NationStructureBehavior.findDefensePostTile", () => {
       canBuild: () => true,
     };
     const game: any = {
-      config: () => ({ defensePostRange: () => 30 }),
+      config: () => ({
+        defensePostRange: () => 30,
+        gameConfig: () => ({ topAnts: false }),
+      }),
       x: (t: number) => t,
       y: () => 0,
       isValidCoord: () => true,
@@ -1045,6 +1048,7 @@ describe("NationStructureBehavior.countDefensePostsNearFront", () => {
 
   function makeCountGame(distFn: (a: number, b: number) => number): any {
     return {
+      config: () => ({ gameConfig: () => ({ topAnts: false }) }),
       euclideanDistSquared: distFn,
     };
   }

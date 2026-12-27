@@ -10,6 +10,7 @@ import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { GameConfig } from "@openfront/engine-api/Schemas";
 import { pow } from "../DetMath";
 import { DoomsdayClockSpeed } from "../game/DoomsdayClock";
+import { isSpeciesStructure } from "../SpeciesStructures";
 import { assertNever } from "../Util";
 
 export interface NukeMagnitude {
@@ -177,10 +178,19 @@ export class Config {
   }
 
   isUnitDisabled(unitType: UnitType): boolean {
+    if (isSpeciesStructure(unitType)) {
+      return (
+        !this._gameConfig.topAnts ||
+        (this._gameConfig.disabledUnits?.includes(unitType) ?? false)
+      );
+    }
     if (
       this._gameConfig.topAnts &&
       unitType !== UnitType.City &&
-      unitType !== UnitType.DefensePost
+      unitType !== UnitType.DefensePost &&
+      unitType !== UnitType.Factory &&
+      unitType !== UnitType.Train &&
+      unitType !== UnitType.TransportShip
     )
       return true;
     return this._gameConfig.disabledUnits?.includes(unitType) ?? false;
@@ -236,6 +246,11 @@ export class Config {
         };
         break;
       case UnitType.DefensePost:
+      case UnitType.AntBroodChamber:
+      case UnitType.TermiteBastion:
+      case UnitType.BeetleNursery:
+      case UnitType.SpiderWebNest:
+      case UnitType.ButterflyMigrationRoost:
         info = { constructionDuration: this.instantBuild() ? 0 : 5 * 10 };
         break;
       case UnitType.SAMLauncher:
@@ -407,7 +422,18 @@ export class Config {
     }
 
     toAdd *= player.colonyModifiers?.().reproduction ?? 1;
-    return Math.min(player.troops() + toAdd, max) - player.troops();
+    const increase = Math.min(player.troops() + toAdd, max) - player.troops();
+    const nutrientCost =
+      player.colonyModifiers?.().reproductionNutrientCost ?? 0;
+    if (increase > 0 && nutrientCost > 0) {
+      // Reproduction remains automatic; a colony never spends nutrients it lacks.
+      // Actual produced insects and the fee are whole numbers in PlayerExecution.
+      return Math.min(
+        Math.floor(increase),
+        Math.floor(Number(player.gold()) / nutrientCost),
+      );
+    }
+    return increase;
   }
 
   nukeMagnitudes(unitType: UnitType): NukeMagnitude {

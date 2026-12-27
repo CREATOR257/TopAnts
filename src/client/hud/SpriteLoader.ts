@@ -1,6 +1,7 @@
 import { TrainType, UnitType } from "@openfront/engine-api/game/GameTypes";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { Colord } from "colord";
+import { isTopAntsOffline } from "../TopAntsMode";
 import { Theme } from "../theme/ThemeProvider";
 import { UnitView } from "../view";
 const atomBombSprite = assetUrl("sprites/atombomb.png");
@@ -8,10 +9,22 @@ const hydrogenBombSprite = assetUrl("sprites/hydrogenbomb.png");
 const mirvSprite = assetUrl("sprites/mirv2.png");
 const samMissileSprite = assetUrl("sprites/samMissile.png");
 const tradeShipSprite = assetUrl("sprites/tradeship.png");
-const trainCarriageSprite = assetUrl("sprites/trainCarriage.png");
-const trainLoadedCarriageSprite = assetUrl("sprites/trainCarriageLoaded.png");
-const trainEngineSprite = assetUrl("sprites/trainEngine.png");
-const transportShipSprite = assetUrl("sprites/transportship.png");
+const trainCarriageSprite = assetUrl(
+  isTopAntsOffline() ? "sprites/forager.svg" : "sprites/trainCarriage.png",
+);
+const trainLoadedCarriageSprite = assetUrl(
+  isTopAntsOffline()
+    ? "sprites/forager-loaded.svg"
+    : "sprites/trainCarriageLoaded.png",
+);
+const trainEngineSprite = assetUrl(
+  isTopAntsOffline() ? "sprites/forager.svg" : "sprites/trainEngine.png",
+);
+const transportShipSprite = assetUrl(
+  isTopAntsOffline()
+    ? "sprites/migration-raft.svg"
+    : "sprites/transportship.png",
+);
 const warshipSprite = assetUrl("sprites/warship.png");
 
 // Can't reuse TrainType because "loaded" is not a type, just an attribute

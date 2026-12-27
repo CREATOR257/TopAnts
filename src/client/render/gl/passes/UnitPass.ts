@@ -34,6 +34,8 @@
 
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { assetUrl } from "@openfront/shared/AssetUrls";
+import { isTopAntsOffline } from "../../../TopAntsMode";
+import { writeRailPosition } from "../../frame/RailMotion";
 import type { RendererConfig, UnitState } from "../../types";
 import {
   SMOOTHED_NUKE_TYPES,
@@ -61,7 +63,11 @@ import {
 } from "../utils/ColorUtils";
 import { createProgram, shaderSrc } from "../utils/GlUtils";
 
-const unitAtlasUrl = assetUrl("atlases/unit-atlas.png");
+const unitAtlasUrl = assetUrl(
+  isTopAntsOffline()
+    ? "atlases/topants-unit-atlas.svg"
+    : "atlases/unit-atlas.png",
+);
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -226,6 +232,12 @@ export class UnitPass {
   private groundVao: WebGLVertexArrayObject;
   private groundBuf: DynamicInstanceBuffer;
   private groundCount = 0;
+  private groundSmoothPaths: {
+    instanceIndex: number;
+    path: readonly number[];
+  }[] = [];
+  private groundSmoothingDurationMs: number;
+  private groundSmoothingActive = false;
 
   // Missiles/projectiles (nukes, shells, SAM) — render above structures
   private missileVao: WebGLVertexArrayObject;
@@ -276,6 +288,7 @@ export class UnitPass {
     this.paletteTex = paletteTex;
     this.effectTex = effectTex;
     this.tickIntervalMs = config.msPerTick();
+    this.groundSmoothingDurationMs = this.tickIntervalMs;
 
     // Build unitType string → atlas column mapping
     for (let i = 0; i < header.unitTypes.length; i++) {
@@ -448,12 +461,25 @@ export class UnitPass {
 
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {
     if (gameTick !== this.lastGameTick) {
+      const now = performance.now();
+      const elapsed = now - this.lastUnitsUpdateMs;
+      this.groundSmoothingActive =
+        this.lastGameTick >= 0 && gameTick - this.lastGameTick === 1;
+      // Match the actual tick cadence (including local game/replay speeds).
+      // A pause or a large catch-up/seek must not stretch a journey or replay it.
+      this.groundSmoothingDurationMs =
+        this.groundSmoothingActive &&
+        elapsed > 0 &&
+        elapsed <= this.tickIntervalMs * 4
+          ? elapsed
+          : this.tickIntervalMs;
       this.lastGameTick = gameTick;
-      this.lastUnitsUpdateMs = performance.now();
+      this.lastUnitsUpdateMs = now;
     }
     this.groundCount = 0;
     this.missileCount = 0;
     this.smoothSegs.length = 0;
+    this.groundSmoothPaths.length = 0;
 
     for (const unit of units.values()) {
       if (!unit.isActive || unit.waitTicks > 0) continue;
@@ -542,6 +568,18 @@ export class UnitPass {
           this.emitMissile(lx, ly, unit.ownerID, atlasIdx, flags);
         }
       } else {
+        if (unit.unitType === UT_TRAIN && this.groundSmoothingActive) {
+          // Live trains include every traversed rail tile, so cars follow
+          // corners rather than cutting diagonally between tick positions.
+          // Older replay files only contain the two endpoint positions.
+          const path = unit.movementPath ?? [unit.lastPos, unit.pos];
+          if (path.length > 1) {
+            this.groundSmoothPaths.push({
+              instanceIndex: this.groundCount,
+              path,
+            });
+          }
+        }
         this.emitGround(x, y, unit.ownerID, atlasIdx, flags);
       }
     }
@@ -630,10 +668,41 @@ export class UnitPass {
   /** Draw ground/sea units (boats, trains). Render below structures. */
   drawGround(cameraMatrix: Float32Array): void {
     if (this.groundCount === 0) return;
+    this.applyGroundSmoothing();
     this.bindProgram(cameraMatrix);
     const gl = this.gl;
     gl.bindVertexArray(this.groundVao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.groundCount);
+  }
+
+  private applyGroundSmoothing(): void {
+    if (this.groundSmoothPaths.length === 0) return;
+    const alpha = Math.max(
+      0,
+      Math.min(
+        1,
+        (performance.now() - this.lastUnitsUpdateMs) /
+          this.groundSmoothingDurationMs,
+      ),
+    );
+    for (const { instanceIndex, path } of this.groundSmoothPaths) {
+      writeRailPosition(
+        this.groundBuf.float32,
+        instanceIndex * FLOATS_PER_INSTANCE,
+        path,
+        this.mapW,
+        alpha,
+      );
+    }
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuf.buffer);
+    gl.bufferSubData(
+      gl.ARRAY_BUFFER,
+      0,
+      this.groundBuf.float32,
+      0,
+      this.groundCount * FLOATS_PER_INSTANCE,
+    );
   }
 
   /** Draw missiles/projectiles (nukes, shells, SAM, MIRV warheads). Render above structures. */

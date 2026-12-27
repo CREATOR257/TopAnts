@@ -1,16 +1,31 @@
 # TopAnts: The Living Frontier
 
-This fork adapts OpenFront into an offline ant-versus-termite skirmish, retaining
-its territorial conquest, camera, controls and interface.
+This fork adapts OpenFront into offline insect skirmishes, retaining its
+territorial conquest, camera, controls and interface. Choose Ants, Termites,
+Beetles, Spiders or Butterflies, each with a strength, weakness and specialist
+structure, against the original AI colonies.
 
 After installing the locked dependencies (`npm run inst`, Node 24.15+/npm 12.1+),
 run `npm run offline`, or double-click **Play-TopAnts.cmd** on Windows. Open
 <http://127.0.0.1:9000/> and choose **Offline Skirmish**. Keep the local launcher
 running while playing; no game server, account or internet connection is needed.
 
-The first playable version includes nests, fortifications and four evolutions on
-the original connected **The Box** map. See [implementation notes](docs/TopAnts.md)
-for configuration, test results and deliberate limitations.
+The playable version includes all **132 original maps**, original bots and Nation
+AI, nests, fortifications, migration rafts and three repeatable evolutions:
+**Defence, Attack and Reproduction**, with no designed level cap. Foraging
+Chambers produce nutrients and connect to nests through automatic insect trails;
+travelling foragers provide additional income. Capture nectar, fruit and wood
+patches to boost nearby chambers by **50%**. Enemy territory can intercept trail
+deliveries while chambers keep producing. Captured squares blend colour over
+**0.1 seconds**, and foragers move smoothly along trail bends.
+Each species keeps the shared nest, fortification, chamber and migration raft.
+Specialists start at **150k nutrients**: Brood Chamber, Termite Bastion, Beetle
+Nursery, Web Nest or Migration Roost. Webs recover nutrients from enemy casualties
+while fighting under them; beetle reproduction consumes nutrients. Growth and migration
+specialists have a one-per-colony limit, and local defensive specialists have
+increasing prices.
+See [implementation notes](docs/TopAnts.md) for configuration, test results and
+current limitations.
 
 The upstream project information and attribution follow.
 

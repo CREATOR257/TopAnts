@@ -992,13 +992,7 @@ export class GraphicsAdvancedSettings extends LitElement {
       ${COSMETIC_CATEGORIES.filter(
         ({ key }) =>
           !isTopAntsOffline() ||
-          ![
-            "transportShipTrail",
-            "nukeTrail",
-            "nukeExplosion",
-            "warship",
-            "train",
-          ].includes(key),
+          !["nukeTrail", "nukeExplosion", "warship"].includes(key),
       ).map(
         ({ key, labelKey, descKey }) => html`
           <setting-toggle
@@ -1297,34 +1291,30 @@ export class GraphicsAdvancedSettings extends LitElement {
         @change=${this.onCoordinateGridOpacityChange}
       ></setting-slider>
 
-      ${!isTopAntsOffline()
-        ? html`<setting-slider
-            label=${translateText("graphics_setting.rail_distance_label")}
-            description=${translateText("graphics_setting.rail_distance_desc")}
-            id="rail-distance-slider"
-            min=${RAIL_ZOOM_MIN}
-            max=${RAIL_ZOOM_MAX}
-            step=${RAIL_ZOOM_STEP}
-            unit=""
-            .formatValue=${oneDecimal}
-            .value=${RAIL_ZOOM_MAX - this.currentRailMinZoom()}
-            @change=${this.onRailDrawDistanceChange}
-          ></setting-slider>`
-        : nothing}
-      ${!isTopAntsOffline()
-        ? html`<setting-slider
-            label=${translateText("graphics_setting.rail_thickness_label")}
-            description=${translateText("graphics_setting.rail_thickness_desc")}
-            id="rail-thickness-slider"
-            min=${RAIL_THICKNESS_MIN}
-            max=${RAIL_THICKNESS_MAX}
-            step=${RAIL_THICKNESS_STEP}
-            unit=""
-            .formatValue=${oneDecimal}
-            .value=${this.currentRailThickness()}
-            @change=${this.onRailThicknessChange}
-          ></setting-slider>`
-        : nothing}
+      <setting-slider
+        label=${translateText("graphics_setting.rail_distance_label")}
+        description=${translateText("graphics_setting.rail_distance_desc")}
+        id="rail-distance-slider"
+        min=${RAIL_ZOOM_MIN}
+        max=${RAIL_ZOOM_MAX}
+        step=${RAIL_ZOOM_STEP}
+        unit=""
+        .formatValue=${oneDecimal}
+        .value=${RAIL_ZOOM_MAX - this.currentRailMinZoom()}
+        @change=${this.onRailDrawDistanceChange}
+      ></setting-slider>
+      <setting-slider
+        label=${translateText("graphics_setting.rail_thickness_label")}
+        description=${translateText("graphics_setting.rail_thickness_desc")}
+        id="rail-thickness-slider"
+        min=${RAIL_THICKNESS_MIN}
+        max=${RAIL_THICKNESS_MAX}
+        step=${RAIL_THICKNESS_STEP}
+        unit=""
+        .formatValue=${oneDecimal}
+        .value=${this.currentRailThickness()}
+        @change=${this.onRailThicknessChange}
+      ></setting-slider>
       ${this.renderMapLayers()}
 
       <!-- ⛰️ Terrain -->

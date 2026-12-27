@@ -1,6 +1,7 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import { zRef } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
+import { chamberFoodBonusPercent } from "../game/FoodEconomy";
 import { Execution, Game, Unit } from "../game/Game";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import type {
@@ -29,6 +30,22 @@ export class FactoryExecution implements Execution {
     if (!this.factory.isActive()) {
       this.active = false;
       return;
+    }
+    // Original routes and carrier spawning handle delivery income separately.
+    // A global one-second cadence needs no additional snapshot or RNG state.
+    if (ticks % 10 === 0 && !this.factory.isUnderConstruction()) {
+      const owner = this.factory.owner();
+      if (owner.isAlive() && this.game.owner(this.factory.tile()) === owner) {
+        const baseGold = this.game
+          .config()
+          .factoryGoldPerSecond(this.factory.level(), owner);
+        const bonus = chamberFoodBonusPercent(this.game, this.factory);
+        const gold = baseGold + (baseGold * BigInt(bonus)) / 100n;
+        if (gold > 0n) {
+          owner.addGold(gold);
+          this.game.stats().goldWork(owner, gold);
+        }
+      }
     }
   }
 

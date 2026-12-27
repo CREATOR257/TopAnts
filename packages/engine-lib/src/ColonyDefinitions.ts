@@ -3,14 +3,26 @@ import {
   ColonyState,
   EVOLUTION_IDS,
   EvolutionId,
+  RESEARCHABLE_EVOLUTION_IDS,
+  SPECIES_IDS,
   SpeciesId,
 } from "@openfront/engine-api/game/Colony";
+import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+} from "./SpeciesStructures";
 
 export const DEFAULT_COLONY_MODIFIERS: ColonyModifiers = Object.freeze({
   reproduction: 1,
   capacity: 1,
   attackerLoss: 1,
   fortification: 1,
+  defenceResistance: 1,
+  neutralExpansionCost: 1,
+  openGroundAttackCost: 1,
+  migrationSpeed: 1,
+  reproductionNutrientCost: 0,
 });
 
 interface SpeciesDefinition {
@@ -25,41 +37,54 @@ export const SPECIES: Readonly<Record<SpeciesId, SpeciesDefinition>> = {
   ants: {
     name: "Ants",
     nestName: "Ant Nest",
-    description: "Rapid reproduction and large colony populations.",
+    description:
+      "20% faster reproduction, but 10% lighter territorial defence.",
     implemented: true,
     modifiers: {
       ...DEFAULT_COLONY_MODIFIERS,
-      reproduction: 1.1,
+      reproduction: 1.2,
       capacity: 1.05,
+      defenceResistance: 0.9,
     },
   },
   termites: {
     name: "Termites",
     nestName: "Termite Mound",
-    description: "Strong colony fortifications.",
+    description:
+      "Double-strength specialist bastions, but 15% slower neutral expansion.",
     implemented: true,
-    modifiers: { ...DEFAULT_COLONY_MODIFIERS, fortification: 1.15 },
+    modifiers: { ...DEFAULT_COLONY_MODIFIERS, neutralExpansionCost: 1 / 0.85 },
   },
   spiders: {
     name: "Spiders",
     nestName: "Nesting Grounds",
-    description: "Forest adaptations and ambush evolutions are planned.",
-    implemented: false,
-    modifiers: DEFAULT_COLONY_MODIFIERS,
+    description: "Strong local web defence; open-ground attacks cost 15% more.",
+    implemented: true,
+    modifiers: { ...DEFAULT_COLONY_MODIFIERS, openGroundAttackCost: 1.15 },
   },
   beetles: {
     name: "Beetles",
     nestName: "Burrow",
-    description: "Armour and frontline durability are planned.",
-    implemented: false,
-    modifiers: DEFAULT_COLONY_MODIFIERS,
+    description:
+      "20% fewer attack casualties, but reproduction costs one nutrient per five insects.",
+    implemented: true,
+    modifiers: {
+      ...DEFAULT_COLONY_MODIFIERS,
+      attackerLoss: 0.8,
+      reproductionNutrientCost: 0.2,
+    },
   },
   butterflies: {
     name: "Butterflies",
     nestName: "Breeding Grounds",
-    description: "Long-distance migration and coastal adaptations are planned.",
-    implemented: false,
-    modifiers: DEFAULT_COLONY_MODIFIERS,
+    description:
+      "40% faster sea migration, but 15% lighter territorial defence.",
+    implemented: true,
+    modifiers: {
+      ...DEFAULT_COLONY_MODIFIERS,
+      migrationSpeed: 1.4,
+      defenceResistance: 0.85,
+    },
   },
 };
 
@@ -69,9 +94,10 @@ interface EvolutionDefinition {
   readonly category: "Population" | "Offence" | "Defence";
   readonly description: string;
   readonly benefit: string;
-  readonly costs: readonly bigint[];
+  /** Every level costs baseCost times the level being purchased. */
+  readonly baseCost: bigint;
   readonly species: readonly SpeciesId[];
-  /** Fractional change to the existing multiplier, per researched level. */
+  /** Positive changes add per level; reductions have diminishing returns. */
   readonly effects: Readonly<Partial<Record<keyof ColonyModifiers, number>>>;
   readonly prerequisite?: {
     readonly evolution: EvolutionId;
@@ -82,60 +108,84 @@ interface EvolutionDefinition {
 export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDefinition>> = {
   brood: {
     id: "brood",
-    name: "Reproductive brood",
+    name: "Reproduction",
     category: "Population",
     description: "Improve the colony's reproduction rate.",
     benefit: "+10% reproduction per level",
-    costs: [100_000n, 200_000n],
-    species: ["ants", "termites"],
+    baseCost: 100_000n,
+    species: SPECIES_IDS,
     effects: { reproduction: 0.1 },
   },
+  // Retained to apply existing saves faithfully; no longer sold or displayed.
   capacity: {
     id: "capacity",
     name: "Colony capacity",
     category: "Population",
     description: "Expand the population supported by territory and nests.",
-    benefit: "+10% population capacity",
-    costs: [150_000n],
+    benefit: "+10% population capacity per level",
+    baseCost: 150_000n,
     species: ["ants", "termites"],
     effects: { capacity: 0.1 },
     prerequisite: { evolution: "brood", level: 1 },
   },
   swarm: {
     id: "swarm",
-    name: "Swarm coordination",
+    name: "Attack",
     category: "Offence",
     description: "Coordinate territorial attacks to reduce colony losses.",
-    benefit: "10% fewer casualties attacking enemy territory",
-    costs: [150_000n],
-    species: ["ants"],
+    benefit: "Fewer attack casualties each level, with diminishing returns",
+    baseCost: 150_000n,
+    species: SPECIES_IDS,
     effects: { attackerLoss: -0.1 },
   },
   chambers: {
     id: "chambers",
-    name: "Reinforced chambers",
+    name: "Defence",
     category: "Defence",
-    description: "Strengthen the defensive effect of colony fortifications.",
-    benefit: "+15% fortification effectiveness",
-    costs: [150_000n],
-    species: ["termites"],
-    effects: { fortification: 0.15 },
+    description: "Increase the colony's resistance to territorial attacks.",
+    benefit: "Enemy attacks face +10% resistance per level",
+    baseCost: 150_000n,
+    species: SPECIES_IDS,
+    effects: { defenceResistance: 0.1 },
   },
 };
 
 /** Recomputed on research or restore, never for each conquered tile. */
 export function computeColonyModifiers(
   state: ColonyState | null,
+  completedSpecialists: readonly UnitType[] = [],
 ): ColonyModifiers {
   if (state === null) return DEFAULT_COLONY_MODIFIERS;
   const modifiers = { ...SPECIES[state.species].modifiers };
+  let reproductionPercent = 0;
+  let migrationSpeedPercent = 0;
+  for (const type of completedSpecialists) {
+    if (!isSpeciesStructure(type)) continue;
+    const specialist = specialistStructureDefinition(type);
+    reproductionPercent = Math.max(
+      reproductionPercent,
+      specialist.reproductionPercent ?? 0,
+    );
+    migrationSpeedPercent = Math.max(
+      migrationSpeedPercent,
+      specialist.migrationSpeedPercent ?? 0,
+    );
+  }
+  modifiers.reproduction *= 1 + reproductionPercent / 100;
+  modifiers.migrationSpeed *= 1 + migrationSpeedPercent / 100;
   for (const id of EVOLUTION_IDS) {
     const level = state.evolutions[id] ?? 0;
     if (level === 0) continue;
     for (const key of Object.keys(
       EVOLUTIONS[id].effects,
     ) as (keyof ColonyModifiers)[]) {
-      modifiers[key] *= 1 + EVOLUTIONS[id].effects[key]! * level;
+      const effect = EVOLUTIONS[id].effects[key]!;
+      // Reductions approach zero without ever granting free attacks. The first
+      // level preserves its original effect, with diminishing gains thereafter.
+      modifiers[key] *=
+        effect < 0
+          ? (1 + effect) / (1 - effect * (level - 1))
+          : 1 + effect * level;
     }
   }
   return Object.freeze(modifiers);
@@ -144,7 +194,8 @@ export function computeColonyModifiers(
 export type EvolutionUnavailableReason =
   | "no_colony"
   | "species"
-  | "max_level"
+  | "retired"
+  | "numeric_limit"
   | "prerequisite"
   | "funds";
 
@@ -160,11 +211,19 @@ export function evolutionResearchStatus(
 } {
   const definition = EVOLUTIONS[id];
   const level = state?.evolutions[id] ?? 0;
-  const cost = definition.costs[level] ?? null;
+  const cost =
+    Number.isSafeInteger(level) && level >= 0
+      ? definition.baseCost * (BigInt(level) + 1n)
+      : null;
   let reason: EvolutionUnavailableReason | null = null;
   if (state === null) reason = "no_colony";
   else if (!definition.species.includes(state.species)) reason = "species";
-  else if (cost === null) reason = "max_level";
+  else if (!RESEARCHABLE_EVOLUTION_IDS.some((active) => active === id))
+    reason = "retired";
+  // This is the storage representation boundary, not a designed research cap.
+  // Reject before a purchase can create a level that snapshots cannot retain.
+  else if (cost === null || !Number.isSafeInteger(level + 1))
+    reason = "numeric_limit";
   else if (
     definition.prerequisite &&
     (state.evolutions[definition.prerequisite.evolution] ?? 0) <

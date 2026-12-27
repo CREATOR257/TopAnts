@@ -8,6 +8,8 @@ const stub = vi.hoisted(() => ({
   constructed: 0,
   disposeArgs: [] as Array<{ releaseContext?: boolean } | undefined>,
   failConstruct: false,
+  foodUpdates: [] as unknown[],
+  foodFocus: [] as unknown[],
 }));
 
 vi.mock("../../src/client/render/gl/Renderer", () => ({
@@ -24,6 +26,12 @@ vi.mock("../../src/client/render/gl/Renderer", () => ({
     setLayerVisible() {}
     setLayerAlpha() {}
     setLayerDestroyedMask() {}
+    updateFoodHotspots(markers: unknown) {
+      stub.foodUpdates.push(markers);
+    }
+    setFoodHotspotFocus(id: number | null, ranges: boolean) {
+      stub.foodFocus.push([id, ranges]);
+    }
   },
 }));
 
@@ -51,6 +59,8 @@ describe("MapRenderer context loss", () => {
     stub.constructed = 0;
     stub.disposeArgs = [];
     stub.failConstruct = false;
+    stub.foodUpdates = [];
+    stub.foodFocus = [];
   });
 
   // A GPU-process crash is a recoverable loss, but only while the page leaves
@@ -104,6 +114,23 @@ describe("MapRenderer context loss", () => {
       canvas.dispatchEvent(new Event("webglcontextrestored")),
     ).not.toThrow();
     expect(reupload).not.toHaveBeenCalled();
+    view.dispose();
+  });
+
+  it("restores food objectives and the active range preview after context loss", () => {
+    const { view, canvas } = makeRenderer();
+    const markers = [{ id: 1, x: 20, y: 30, kind: "nectar" as const }];
+    view.updateFoodHotspots(markers);
+    view.setFoodHotspotFocus(1, true);
+    canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    // A build preview can close while the GPU is unavailable.
+    view.setFoodHotspotFocus(null, false);
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(stub.foodUpdates).toEqual([markers, markers]);
+    expect(stub.foodFocus).toEqual([
+      [1, true],
+      [null, false],
+    ]);
     view.dispose();
   });
 });

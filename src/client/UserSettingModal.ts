@@ -1276,17 +1276,15 @@ export class UserSettingModal extends BaseModal {
         @change=${this.handleKeybindChange}
       ></setting-keybind>
 
-      ${!isTopAntsOffline()
-        ? html`<setting-keybind
-            action="buildFactory"
-            label=${translateText("user_setting.build_factory")}
-            description=${translateText("user_setting.build_factory_desc")}
-            defaultKey=${this.defaultKeybinds.buildFactory}
-            .value=${this.getKeyValue("buildFactory")}
-            .display=${this.getKeyChar("buildFactory")}
-            @change=${this.handleKeybindChange}
-          ></setting-keybind>`
-        : nothing}
+      <setting-keybind
+        action="buildFactory"
+        label=${translateText("user_setting.build_factory")}
+        description=${translateText("user_setting.build_factory_desc")}
+        defaultKey=${this.defaultKeybinds.buildFactory}
+        .value=${this.getKeyValue("buildFactory")}
+        .display=${this.getKeyChar("buildFactory")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
       ${!isTopAntsOffline()
         ? html`<setting-keybind
             action="buildPort"
@@ -1497,17 +1495,15 @@ export class UserSettingModal extends BaseModal {
         ${translateText("user_setting.attack_keybinds")}
       </h2>
 
-      ${!isTopAntsOffline()
-        ? html`<setting-keybind
-            action="boatAttack"
-            label=${translateText("user_setting.boat_attack")}
-            description=${translateText("user_setting.boat_attack_desc")}
-            defaultKey=${this.defaultKeybinds.boatAttack}
-            .value=${this.getKeyValue("boatAttack")}
-            .display=${this.getKeyChar("boatAttack")}
-            @change=${this.handleKeybindChange}
-          ></setting-keybind>`
-        : nothing}
+      <setting-keybind
+        action="boatAttack"
+        label=${translateText("user_setting.boat_attack")}
+        description=${translateText("user_setting.boat_attack_desc")}
+        defaultKey=${this.defaultKeybinds.boatAttack}
+        .value=${this.getKeyValue("boatAttack")}
+        .display=${this.getKeyChar("boatAttack")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
 
       <setting-keybind
         action="groundAttack"

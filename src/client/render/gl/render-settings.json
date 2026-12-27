@@ -351,6 +351,7 @@
     "recolorStructures": true
   },
   "tileDrip": {
+    "ownershipFadeMs": 100,
     "bucketCount": 9
   },
   "lightConfigs": {

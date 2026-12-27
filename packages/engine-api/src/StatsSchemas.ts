@@ -36,6 +36,11 @@ export const otherUnits = [
   "silo",
   "saml",
   "fact",
+  "brood",
+  "bastion",
+  "nursery",
+  "webnest",
+  "roost",
 ] as const;
 export const OtherUnitSchema = z.enum(otherUnits);
 export type OtherUnit = z.infer<typeof OtherUnitSchema>;
@@ -46,7 +51,12 @@ export type OtherUnitType =
   | UnitType.Port
   | UnitType.SAMLauncher
   | UnitType.Warship
-  | UnitType.Factory;
+  | UnitType.Factory
+  | UnitType.AntBroodChamber
+  | UnitType.TermiteBastion
+  | UnitType.BeetleNursery
+  | UnitType.SpiderWebNest
+  | UnitType.ButterflyMigrationRoost;
 
 export const unitTypeToOtherUnit = {
   [UnitType.City]: "city",
@@ -56,6 +66,11 @@ export const unitTypeToOtherUnit = {
   [UnitType.SAMLauncher]: "saml",
   [UnitType.Warship]: "wshp",
   [UnitType.Factory]: "fact",
+  [UnitType.AntBroodChamber]: "brood",
+  [UnitType.TermiteBastion]: "bastion",
+  [UnitType.BeetleNursery]: "nursery",
+  [UnitType.SpiderWebNest]: "webnest",
+  [UnitType.ButterflyMigrationRoost]: "roost",
 } as const satisfies Record<OtherUnitType, OtherUnit>;
 
 // Attacks

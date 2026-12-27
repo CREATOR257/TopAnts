@@ -102,6 +102,8 @@ export interface UnitState {
   lastOwnerID: number | null;
   pos: number;
   lastPos: number;
+  /** Render-only rail polyline for the current tick; absent in older replays. */
+  movementPath?: readonly number[];
   isActive: boolean;
   reachedTarget: boolean;
   retreating: boolean;

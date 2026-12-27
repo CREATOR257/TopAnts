@@ -6,13 +6,19 @@ import {
   PlayerBuildableUnitType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  FOOD_HOTSPOT_BONUS_PERCENT,
+  FOOD_HOTSPOT_RADIUS,
+} from "@openfront/engine-lib/FoodHotspots";
 import { renderNumber } from "@openfront/engine-lib/Format";
+import { isSpeciesStructure } from "@openfront/engine-lib/SpeciesStructures";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { EventBus } from "@openfront/shared/EventBus";
 import { css, html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { translateText } from "../../../client/Utils";
 import { Controller } from "../../Controller";
+import { foodHotspotPlacement } from "../../FoodHotspotPresentation";
 import {
   CloseViewEvent,
   MouseDownEvent,
@@ -27,9 +33,13 @@ import {
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
 import { structureName } from "../ColonyPresentation";
+import {
+  speciesCanBuildStructure,
+  speciesStructurePresentation,
+} from "../SpeciesStructurePresentation";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/ColonyNestIcon.svg");
-const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
+const factoryIcon = assetUrl("images/ForagingChamberIcon.svg");
 const goldCoinIcon = assetUrl("images/NutrientsIcon.svg");
 const mirvIcon = assetUrl("images/MIRVIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
@@ -119,6 +129,13 @@ export const buildTable: BuildItemDisplay[][] = [
       key: "unit_type.factory",
       countable: true,
     },
+    ...Object.entries(speciesStructurePresentation).map(([type, item]) => ({
+      unitType: type as PlayerBuildableUnitType,
+      icon: item.icon,
+      description: `build_menu.desc.${item.key}`,
+      key: `unit_type.${item.key}`,
+      countable: true,
+    })),
   ],
 ];
 
@@ -217,6 +234,10 @@ export class BuildMenu extends LitElement implements Controller {
       background-color: #3a3a3a;
       transform: scale(1.05);
       border-color: #666;
+    }
+    .build-specialist {
+      height: auto;
+      min-height: 140px;
     }
     .build-button:not(:disabled):active {
       background-color: #4a4a4a;
@@ -425,17 +446,29 @@ export class BuildMenu extends LitElement implements Controller {
                   buildableUnit.canUpgrade !== false;
                 return html`
                   <button
-                    class="build-button"
+                    class="build-button ${isSpeciesStructure(item.unitType)
+                      ? "build-specialist"
+                      : ""}"
                     @click=${() =>
                       this.sendBuildOrUpgrade(buildableUnit, this.clickedTile)}
                     ?disabled=${!enabled}
                     title=${!enabled
-                      ? translateText("build_menu.not_enough_money")
+                      ? translateText(
+                          isSpeciesStructure(item.unitType)
+                            ? "build_menu.specialist_unavailable"
+                            : "build_menu.not_enough_money",
+                        )
                       : ""}
                   >
                     <img
                       src=${item.icon}
-                      alt="${item.unitType}"
+                      alt=${item.key
+                        ? structureName(
+                            item.unitType,
+                            this.game?.myPlayer(),
+                            item.key,
+                          )
+                        : item.unitType}
                       width="40"
                       height="40"
                     />
@@ -451,6 +484,12 @@ export class BuildMenu extends LitElement implements Controller {
                       >${item.description &&
                       translateText(item.description)}</span
                     >
+                    ${item.unitType === UnitType.Factory &&
+                    this.game?.config().gameConfig().topAnts
+                      ? html`<span class="build-description"
+                          >${this.foodBonusDescription()}</span
+                        >`
+                      : ""}
                     <span class="build-cost" translate="no">
                       ${renderNumber(
                         this.game && this.game.myPlayer() ? this.cost(item) : 0,
@@ -483,6 +522,21 @@ export class BuildMenu extends LitElement implements Controller {
     this.requestUpdate();
   }
 
+  private foodBonusDescription(): string {
+    const placement = foodHotspotPlacement(this.game, this.clickedTile);
+    if (!placement) return translateText("food_hotspot.build_hint");
+    return translateText(
+      placement.bonusPercent > 0
+        ? "food_hotspot.build_bonus"
+        : "food_hotspot.build_capture",
+      {
+        patch: translateText(`food_hotspot.${placement.patch.kind}`),
+        percent: FOOD_HOTSPOT_BONUS_PERCENT,
+        radius: FOOD_HOTSPOT_RADIUS,
+      },
+    );
+  }
+
   showMenu(clickedTile: TileRef) {
     this.clickedTile = clickedTile;
     this._hidden = false;
@@ -504,7 +558,14 @@ export class BuildMenu extends LitElement implements Controller {
 
   private getBuildableUnits(): BuildItemDisplay[][] {
     return buildTable.map((row) =>
-      row.filter((item) => !this.game?.config()?.isUnitDisabled(item.unitType)),
+      row.filter(
+        (item) =>
+          !this.game?.config()?.isUnitDisabled(item.unitType) &&
+          speciesCanBuildStructure(
+            item.unitType,
+            this.game?.myPlayer()?.colonyState?.()?.species,
+          ),
+      ),
     );
   }
 

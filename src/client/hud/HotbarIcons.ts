@@ -2,7 +2,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 
 export const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 export const cityIcon = assetUrl("images/ColonyNestIcon.svg");
-export const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
+export const factoryIcon = assetUrl("images/ForagingChamberIcon.svg");
 export const goldCoinIcon = assetUrl("images/NutrientsIcon.svg");
 export const mirvIcon = assetUrl("images/MIRVIcon.svg");
 export const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");

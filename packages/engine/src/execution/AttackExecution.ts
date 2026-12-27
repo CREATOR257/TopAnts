@@ -24,6 +24,7 @@ import { assertNever } from "@openfront/engine-lib/Util";
 import { z } from "zod";
 import { AttackLogicInput } from "../configuration/EngineConfig";
 import { Attack, Execution, Game, Player } from "../game/Game";
+import { speciesFortificationAt } from "../game/SpeciesCombat";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import type {
   ExecRecord,
@@ -346,10 +347,30 @@ export class AttackExecution implements Execution {
           this.attackLogicInput(troopCount, tileToConquer, borderSize),
         );
       tickBudget -= tickFraction;
+      const previousAttackTroops = this.attack.troops();
       troopCount -= attackerTroopLoss;
       this.attack.setTroops(troopCount);
       if (targetPlayer) {
-        targetPlayer.removeTroops(defenderTroopLoss);
+        const actualDefenderLoss = targetPlayer.removeTroops(defenderTroopLoss);
+        if (
+          this.mg.config().gameConfig().topAnts &&
+          !targetPlayer.isFriendly(this._owner)
+        ) {
+          if (
+            speciesFortificationAt(this.mg, tileToConquer, targetPlayer)
+              .hasWebNest
+          ) {
+            targetPlayer.addWebScavengeIncome(
+              previousAttackTroops - this.attack.troops(),
+            );
+          }
+          if (
+            speciesFortificationAt(this.mg, tileToConquer, this._owner)
+              .hasWebNest
+          ) {
+            this._owner.addWebScavengeIncome(actualDefenderLoss);
+          }
+        }
       }
       this._owner.conquer(tileToConquer);
       this.handleDeadDefender();
@@ -366,7 +387,7 @@ export class AttackExecution implements Execution {
     // (active, not under construction, within range), without building a
     // result array per conquered tile — this runs for every tile of every
     // attack on the map.
-    const defenderHasDefensePost =
+    const defenderHasNormalFort =
       defender !== null &&
       this.mg.hasUnitNearby(
         tile,
@@ -374,6 +395,16 @@ export class AttackExecution implements Execution {
         UnitType.DefensePost,
         defender.id(),
       );
+    const specialistDefence =
+      defender === null
+        ? 0
+        : speciesFortificationAt(this.mg, tile, defender).strength;
+    const attackerModifiers = this._owner.colonyModifiers();
+    const openGroundAttackCost =
+      attackerModifiers.openGroundAttackCost !== 1 &&
+      !speciesFortificationAt(this.mg, tile, this._owner).hasWebNest
+        ? attackerModifiers.openGroundAttackCost
+        : 1;
     return {
       terrain: this.map.terrainType(tile),
       attackTroops,
@@ -392,9 +423,15 @@ export class AttackExecution implements Execution {
               isDisconnectedTeammate:
                 defender.isDisconnected() && this._owner.isOnSameTeam(defender),
             },
-      defenderHasDefensePost,
-      attackerLossMultiplier: this._owner.colonyModifiers().attackerLoss,
-      fortificationMultiplier: defender?.colonyModifiers().fortification ?? 1,
+      defenderHasDefensePost: defenderHasNormalFort || specialistDefence > 0,
+      attackerLossMultiplier: attackerModifiers.attackerLoss,
+      neutralExpansionCostMultiplier: attackerModifiers.neutralExpansionCost,
+      openGroundAttackCostMultiplier: openGroundAttackCost,
+      fortificationMultiplier:
+        (defender?.colonyModifiers().fortification ?? 1) *
+        Math.max(defenderHasNormalFort ? 1 : 0, specialistDefence),
+      defenceResistanceMultiplier:
+        defender?.colonyModifiers().defenceResistance ?? 1,
       falloutRatio: this.mg.hasFallout(tile)
         ? this.mg.numTilesWithFallout() / this.mg.numLandTiles()
         : null,

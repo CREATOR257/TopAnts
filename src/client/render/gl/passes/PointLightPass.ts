@@ -24,6 +24,7 @@ import {
   UT_TRANSPORT,
   UT_WARSHIP,
 } from "../../types";
+import { STRUCTURE_ATLAS_ORDER } from "../../types/UnitType";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram, shaderSrc } from "../utils/GlUtils";
 
@@ -60,6 +61,12 @@ const LIGHT_CONFIGS: Record<string, LightConfig> = {
   // lights blend additively — keep per-unit intensity low (~a trade ship's
   // brightness ÷ car count) so the train corridor doesn't blow out.
   [UT_TRAIN]: { r: 1.0, g: 0.85, b: 0.5, radius: 6, intensity: 0.5 },
+  ...Object.fromEntries(
+    STRUCTURE_ATLAS_ORDER.slice(6).map((type) => [
+      type,
+      { r: 0.9, g: 0.85, b: 0.6, radius: 18, intensity: 1.2 },
+    ]),
+  ),
 };
 
 const FLOATS_PER_LIGHT = 6;

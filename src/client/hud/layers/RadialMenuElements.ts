@@ -20,6 +20,7 @@ import { UIState } from "../../UIState";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
 import { structureName } from "../ColonyPresentation";
+import { speciesCanBuildStructure } from "../SpeciesStructurePresentation";
 import { BuildItemDisplay, BuildMenu, flattenedBuildTable } from "./BuildMenu";
 import { ChatIntegration } from "./ChatIntegration";
 import { EmojiTable } from "./EmojiTable";
@@ -33,7 +34,7 @@ import {
   SendUpgradeStructureIntentEvent,
 } from "../../Transport";
 const allianceIcon = assetUrl("images/AllianceIconWhite.svg");
-const boatIcon = assetUrl("images/BoatIconWhite.svg");
+const boatIcon = assetUrl("images/MigrationRaftIcon.svg");
 const buildIcon = assetUrl("images/BuildIconWhite.svg");
 const chatIcon = assetUrl("images/ChatIconWhite.svg");
 const donateGoldIcon = assetUrl("images/DonateGoldIconWhite.svg");
@@ -427,6 +428,10 @@ function createMenuElements(
     .filter(
       (item) =>
         unitTypes.has(item.unitType) &&
+        speciesCanBuildStructure(
+          item.unitType,
+          params.myPlayer?.colonyState?.()?.species,
+        ) &&
         (filterType === "attack"
           ? BuildableAttacks.has(item.unitType)
           : !BuildableAttacks.has(item.unitType)),

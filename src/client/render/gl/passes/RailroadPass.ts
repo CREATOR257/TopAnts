@@ -17,6 +17,7 @@
  *   RGBA32F effectTex (shared) → per-owner railroad cosmetic effect
  */
 
+import { isTopAntsOffline } from "../../../TopAntsMode";
 import type { GhostPreviewData, TerrainRect } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
@@ -167,6 +168,7 @@ export class RailroadPass {
       shaderSrc(railroadFragSrc, {
         PALETTE_SIZE: getPaletteSize(),
         RAILROAD_EFFECT_ROW_BASE: RAILROAD_EFFECT_BLOCK * MAX_TRAIL_COLORS,
+        INSECT_PATHS: isTopAntsOffline() ? 1 : 0,
         ...TILE_DEFINES,
       }),
       "RailroadPass",

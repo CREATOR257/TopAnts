@@ -30,6 +30,7 @@ import type {
   TerrainRect,
   UnitState,
 } from "../types";
+import type { FoodHotspotMarker } from "./passes/FoodHotspotPass";
 import type { SpawnCenter } from "./passes/SpawnOverlayPass";
 import type { AttackTroopLabel } from "./passes/WorldTextPass";
 import { GPURenderer } from "./Renderer";
@@ -45,6 +46,9 @@ export class MapRenderer {
   private layerVisibility = new Map<string, boolean>();
   private layerAlpha = new Map<string, number>();
   private layerDestroyedMasks = new Map<string, Uint8Array>();
+  private foodHotspots: readonly FoodHotspotMarker[] = [];
+  private foodFocus: number | null = null;
+  private foodRanges = false;
 
   /**
    * Called after a lost WebGL context is restored and the renderer has been
@@ -146,6 +150,8 @@ export class MapRenderer {
         this.renderer?.setLayerDestroyedMask(id, mask);
       }
     }
+    this.renderer?.updateFoodHotspots(this.foodHotspots);
+    this.renderer?.setFoodHotspotFocus(this.foodFocus, this.foodRanges);
     this.onContextRestored?.();
   };
 
@@ -227,6 +233,15 @@ export class MapRenderer {
   }
   uploadRailroadState(data: Uint8Array): void {
     this.renderer?.uploadRailroadState(data);
+  }
+  updateFoodHotspots(markers: readonly FoodHotspotMarker[]): void {
+    this.foodHotspots = markers;
+    this.renderer?.updateFoodHotspots(markers);
+  }
+  setFoodHotspotFocus(id: number | null, showRanges: boolean): void {
+    this.foodFocus = id;
+    this.foodRanges = showRanges;
+    this.renderer?.setFoodHotspotFocus(id, showRanges);
   }
   updateUnits(units: Map<number, UnitState>, gameTick: number): void {
     this.renderer?.updateUnits(units, gameTick);

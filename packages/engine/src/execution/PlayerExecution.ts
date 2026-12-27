@@ -125,7 +125,17 @@ export class PlayerExecution implements Execution {
     }
 
     const troopInc = this.config.troopIncreaseRate(this.player);
+    const troopsBeforeReproduction = this.player.troops();
     this.player.addTroops(troopInc);
+    const reproductionCost =
+      this.player.colonyModifiers().reproductionNutrientCost;
+    if (reproductionCost > 0) {
+      const newInsects = Math.max(
+        0,
+        this.player.troops() - troopsBeforeReproduction,
+      );
+      this.player.removeGold(BigInt(Math.ceil(newInsects * reproductionCost)));
+    }
     const goldFromWorkers = this.config.goldAdditionRate(this.player);
     this.player.addGold(goldFromWorkers);
 

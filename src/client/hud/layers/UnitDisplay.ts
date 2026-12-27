@@ -6,6 +6,11 @@ import {
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
+import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+  speciesStructureFor,
+} from "@openfront/engine-lib/SpeciesStructures";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
@@ -29,6 +34,7 @@ import {
   samLauncherIcon,
   warshipIcon,
 } from "../HotbarIcons";
+import { speciesStructurePresentation } from "../SpeciesStructurePresentation";
 import { TutorialHighlight, TutorialHighlightEvent } from "../Tutorial";
 
 @customElement("unit-display")
@@ -94,6 +100,12 @@ export class UnitDisplay extends LitElement implements Controller {
   private canBuild(item: UnitType): boolean {
     if (this.game?.config().isUnitDisabled(item)) return false;
     const player = this.game?.myPlayer();
+    if (isSpeciesStructure(item)) {
+      const max = specialistStructureDefinition(item).maxPerColony;
+      if (max !== undefined && (player?.units(item).length ?? 0) >= max) {
+        return false;
+      }
+    }
     switch (item) {
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
@@ -173,6 +185,7 @@ export class UnitDisplay extends LitElement implements Controller {
             "defense_post",
             this.keybinds["buildDefensePost"]?.key ?? "4",
           )}
+          ${this.renderSpeciesStructure()}
           ${this.renderUnitItem(
             missileSiloIcon,
             this._missileSilo,
@@ -220,6 +233,21 @@ export class UnitDisplay extends LitElement implements Controller {
     `;
   }
 
+  private renderSpeciesStructure() {
+    const player = this.game.myPlayer();
+    const species = player?.colonyState?.()?.species;
+    if (!species || !player) return null;
+    const type = speciesStructureFor(species);
+    const presentation = speciesStructurePresentation[type];
+    return this.renderUnitItem(
+      presentation.icon,
+      player.totalUnitLevels(type),
+      type,
+      presentation.key,
+      "",
+    );
+  }
+
   private renderUnitItem(
     icon: string,
     number: number | null,
@@ -252,14 +280,18 @@ export class UnitDisplay extends LitElement implements Controller {
         ${hovered
           ? html`
               <div
-                class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-gray-200 text-center w-max text-xs bg-gray-800/90 backdrop-blur-xs rounded-sm p-1 z-[100] shadow-lg pointer-events-none"
+                class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-gray-200 text-center ${isSpeciesStructure(
+                  unitType,
+                )
+                  ? "w-64 max-w-[90vw]"
+                  : "w-max"} text-xs bg-gray-800/90 backdrop-blur-xs rounded-sm p-1 z-[100] shadow-lg pointer-events-none"
               >
                 <div class="font-bold text-sm mb-1">
                   ${structureName(
                     unitType,
                     this.game.myPlayer(),
                     "unit_type." + structureKey,
-                  )}${` [${displayHotkey}]`}
+                  )}${displayHotkey ? ` [${displayHotkey}]` : ""}
                 </div>
                 <div class="p-2">
                   ${translateText("build_menu.desc." + structureKey)}
@@ -316,9 +348,13 @@ export class UnitDisplay extends LitElement implements Controller {
           @mouseleave=${() =>
             this.eventBus?.emit(new ToggleStructureEvent(null))}
         >
-          ${html`<div class="ml-0.5 text-[10px] relative -top-1 text-gray-400">
-            ${displayHotkey}
-          </div>`}
+          ${displayHotkey
+            ? html`<div
+                class="ml-0.5 text-[10px] relative -top-1 text-gray-400"
+              >
+                ${displayHotkey}
+              </div>`
+            : null}
           <div class="flex items-center gap-0.5 pt-0.5">
             <img
               src=${icon}

@@ -19,6 +19,10 @@ import {
   listNukeBreakAlliance,
   wouldNukeBreakAlliance,
 } from "@openfront/engine-lib/execution/NukeAlliance";
+import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+} from "@openfront/engine-lib/SpeciesStructures";
 import { EventBus } from "@openfront/shared/EventBus";
 import { Controller } from "../Controller";
 import {
@@ -451,6 +455,9 @@ export class BuildPreviewController implements Controller {
     // Range circle: SAM placement preview shows targetable radius; nuke
     // previews show the outer blast radius at the target tile.
     let rangeRadius = 0;
+    if (isSpeciesStructure(u.type)) {
+      rangeRadius = specialistStructureDefinition(u.type).range ?? 0;
+    }
     switch (u.type) {
       case UnitType.SAMLauncher: {
         const level = this.resolveGhostRangeLevel(u) ?? 1;

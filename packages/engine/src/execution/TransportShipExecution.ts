@@ -51,6 +51,8 @@ export class TransportShipExecution implements Execution {
   private boat: Unit;
   private motionPlanId = 1;
   private motionPlanDst: TileRef | null = null;
+  private movementRemainder = 0;
+  private motionPlanSpeedPercent = 100;
 
   private originalOwner: Player;
 
@@ -145,6 +147,10 @@ export class TransportShipExecution implements Execution {
       troops: this.troops,
       targetTile: this.dst,
     });
+    const topAnts = mg.config().gameConfig().topAnts === true;
+    this.motionPlanSpeedPercent = topAnts
+      ? Math.round(this.attacker.colonyModifiers().migrationSpeed * 100)
+      : 100;
 
     const fullPath = this.pathFinder.findPath(this.src, this.dst) ?? [this.src];
     if (fullPath.length === 0 || fullPath[0] !== this.src) {
@@ -157,6 +163,9 @@ export class TransportShipExecution implements Execution {
       planId: this.motionPlanId,
       startTick: ticks + this.ticksPerMove,
       ticksPerStep: this.ticksPerMove,
+      ...(topAnts
+        ? { speedPercent: this.motionPlanSpeedPercent, speedRemainder: 0 }
+        : {}),
       path: fullPath,
     };
     this.mg.recordMotionPlan(motionPlan);
@@ -167,7 +176,7 @@ export class TransportShipExecution implements Execution {
       mg.displayIncomingUnit(
         this.boat.id(),
         // TODO TranslateText
-        `Naval invasion incoming from ${this.attacker.displayName()} (${renderTroops(this.boat.troops())})`,
+        `${this.mg.config().gameConfig().topAnts ? "Swarm migration" : "Naval invasion"} incoming from ${this.attacker.displayName()} (${renderTroops(this.boat.troops())})`,
         MessageType.NAVAL_INVASION_INBOUND,
         this.target.id(),
       );
@@ -246,71 +255,88 @@ export class TransportShipExecution implements Execution {
       }
     }
 
-    const result = this.pathFinder.next(this.boat.tile(), this.dst);
-    switch (result.status) {
-      case PathStatus.COMPLETE:
-        if (this.mg.owner(this.dst) === this.attacker) {
-          const deaths = this.boat.troops() * (malusForRetreat / 100);
-          const survivors = this.boat.troops() - deaths;
-          this.attacker.addTroops(survivors);
+    const topAnts = this.mg.config().gameConfig().topAnts === true;
+    const speedPercent = topAnts
+      ? Math.round(this.attacker.colonyModifiers().migrationSpeed * 100)
+      : 100;
+    if (topAnts && speedPercent !== this.motionPlanSpeedPercent) {
+      // Rebase before moving, retaining the fractional step already earned.
+      this.recordScaledPlan(ticks, speedPercent);
+    }
+    this.movementRemainder += speedPercent;
+    const steps = Math.floor(this.movementRemainder / 100);
+    this.movementRemainder %= 100;
+    for (let step = 0; step < steps; step++) {
+      const result = this.pathFinder.next(this.boat.tile(), this.dst);
+      switch (result.status) {
+        case PathStatus.COMPLETE:
+          if (this.mg.owner(this.dst) === this.attacker) {
+            const deaths = this.boat.troops() * (malusForRetreat / 100);
+            const survivors = this.boat.troops() - deaths;
+            this.attacker.addTroops(survivors);
+            this.boat.delete(false);
+            this.active = false;
+
+            // Record stats
+            this.mg
+              .stats()
+              .boatArriveTroops(this.attacker, this.target, survivors);
+            if (deaths) {
+              this.mg.displayMessage(
+                "events_display.attack_cancelled_retreat",
+                MessageType.ATTACK_CANCELLED,
+                this.attacker.id(),
+                undefined,
+                { troops: renderTroops(deaths) },
+              );
+            }
+            return;
+          }
+          this.attacker.conquer(this.dst);
+          if (this.target.isPlayer() && this.attacker.isFriendly(this.target)) {
+            this.attacker.addTroops(this.boat.troops());
+          } else {
+            this.mg.addExecution(
+              new AttackExecution(
+                this.boat.troops(),
+                this.attacker,
+                this.target.id(),
+                this.dst,
+                false,
+              ),
+            );
+          }
           this.boat.delete(false);
           this.active = false;
 
           // Record stats
           this.mg
             .stats()
-            .boatArriveTroops(this.attacker, this.target, survivors);
-          if (deaths) {
-            this.mg.displayMessage(
-              "events_display.attack_cancelled_retreat",
-              MessageType.ATTACK_CANCELLED,
-              this.attacker.id(),
-              undefined,
-              { troops: renderTroops(deaths) },
-            );
-          }
+            .boatArriveTroops(this.attacker, this.target, this.boat.troops());
+          return;
+        case PathStatus.NEXT:
+          this.boat.move(result.node);
+          break;
+        case PathStatus.NOT_FOUND: {
+          // TODO: add to poisoned port list
+          const map = this.mg.map();
+          const boatTile = this.boat.tile();
+          console.warn(
+            `TransportShip path not found: boat@(${map.x(boatTile)},${map.y(boatTile)}) -> dst@(${map.x(this.dst)},${map.y(this.dst)}), attacker=${this.attacker.id()}, target=${this.target.id()}`,
+          );
+          this.attacker.addTroops(this.boat.troops());
+          this.boat.delete(false);
+          this.active = false;
           return;
         }
-        this.attacker.conquer(this.dst);
-        if (this.target.isPlayer() && this.attacker.isFriendly(this.target)) {
-          this.attacker.addTroops(this.boat.troops());
-        } else {
-          this.mg.addExecution(
-            new AttackExecution(
-              this.boat.troops(),
-              this.attacker,
-              this.target.id(),
-              this.dst,
-              false,
-            ),
-          );
-        }
-        this.boat.delete(false);
-        this.active = false;
-
-        // Record stats
-        this.mg
-          .stats()
-          .boatArriveTroops(this.attacker, this.target, this.boat.troops());
-        return;
-      case PathStatus.NEXT:
-        this.boat.move(result.node);
-        break;
-      case PathStatus.NOT_FOUND: {
-        // TODO: add to poisoned port list
-        const map = this.mg.map();
-        const boatTile = this.boat.tile();
-        console.warn(
-          `TransportShip path not found: boat@(${map.x(boatTile)},${map.y(boatTile)}) -> dst@(${map.x(this.dst)},${map.y(this.dst)}), attacker=${this.attacker.id()}, target=${this.target.id()}`,
-        );
-        this.attacker.addTroops(this.boat.troops());
-        this.boat.delete(false);
-        this.active = false;
-        return;
       }
     }
 
     if (this.dst !== null && this.dst !== this.motionPlanDst) {
+      if (topAnts) {
+        this.recordScaledPlan(ticks + this.ticksPerMove, speedPercent);
+        return;
+      }
       this.motionPlanId++;
       const fullPath = this.pathFinder.findPath(this.boat.tile(), this.dst) ?? [
         this.boat.tile(),
@@ -329,6 +355,28 @@ export class TransportShipExecution implements Execution {
       });
       this.motionPlanDst = this.dst;
     }
+  }
+
+  private recordScaledPlan(startTick: number, speedPercent: number): void {
+    if (this.dst === null) return;
+    const path = this.pathFinder.findPath(this.boat.tile(), this.dst) ?? [
+      this.boat.tile(),
+    ];
+    if (path.length === 0 || path[0] !== this.boat.tile())
+      path.unshift(this.boat.tile());
+    this.motionPlanId++;
+    this.mg.recordMotionPlan({
+      kind: "grid",
+      unitId: this.boat.id(),
+      planId: this.motionPlanId,
+      startTick,
+      ticksPerStep: this.ticksPerMove,
+      speedPercent,
+      speedRemainder: this.movementRemainder,
+      path,
+    });
+    this.motionPlanSpeedPercent = speedPercent;
+    this.motionPlanDst = this.dst;
   }
 
   owner(): Player {
@@ -366,6 +414,8 @@ export class TransportShipExecution implements Execution {
       boat: this.boat === undefined ? undefined : w.unit(this.boat),
       motionPlanId: this.motionPlanId,
       motionPlanDst: this.motionPlanDst,
+      movementRemainder: this.movementRemainder,
+      motionPlanSpeedPercent: this.motionPlanSpeedPercent,
       originalOwner: w.player(this.originalOwner),
       attacker: w.player(this.attacker),
       ref: this.ref,
@@ -388,6 +438,8 @@ export class TransportShipExecution implements Execution {
     if (s.boat !== undefined) this.boat = r.unit(s.boat);
     this.motionPlanId = s.motionPlanId;
     this.motionPlanDst = s.motionPlanDst;
+    this.movementRemainder = s.movementRemainder;
+    this.motionPlanSpeedPercent = s.motionPlanSpeedPercent;
     this.originalOwner = r.player(s.originalOwner);
     this.attacker = r.player(s.attacker);
     this.ref = s.ref;
@@ -409,6 +461,8 @@ const TransportShipExecutionStateSchema = z.object({
   boat: zRef().optional(),
   motionPlanId: zInt(),
   motionPlanDst: zTile().nullable(),
+  movementRemainder: zInt().min(0).max(99),
+  motionPlanSpeedPercent: zInt().positive(),
   originalOwner: zPlayerRef(),
   attacker: zPlayerRef(),
   // Unvalidated until init() checks it.
@@ -421,7 +475,14 @@ type TransportShipExecutionState = z.infer<
 
 export const TransportShipExecutionSnapshot = execSnapshotType({
   name: "TransportShip",
-  version: 1,
+  version: 2,
+  migrations: {
+    1: (state) => ({
+      ...state,
+      movementRemainder: 0,
+      motionPlanSpeedPercent: 100,
+    }),
+  },
   schema: TransportShipExecutionStateSchema,
   cls: () => TransportShipExecution,
 });

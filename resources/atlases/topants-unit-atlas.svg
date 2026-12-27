@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="13" viewBox="0 0 156 13" shape-rendering="crispEdges">
+  <defs>
+    <g id="ant"><path fill="#464646" d="M0 0h1v1H0zm4 0h1v1H4zM0 2h5v1H0zm0 4h1v1H0zm4 0h1v1H4z"/><path fill="#b4b4b4" d="M2 0h1v5H2zM1 3h3v2H1z"/></g>
+    <g id="raft"><path fill="#b4b4b4" d="M2 0h2v1H2zM1 1h4v2H1zM0 3h4v1H0zm0 1h2v1H0z"/><path fill="#464646" d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h1v1H0z"/></g>
+  </defs>
+  <use href="#raft" x="4" y="4"/>
+  <use href="#ant" x="121" y="4"/>
+  <use href="#ant" x="134" y="4"/>
+  <use href="#ant" x="147" y="4"/>
+  <path fill="#828282" d="M148 4h2v2h-2z"/>
+</svg>

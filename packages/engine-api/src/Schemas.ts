@@ -1,7 +1,7 @@
 import { zb } from "@openfront/zbin";
 import quickChatData from "resources/QuickChat.json";
 import { z } from "zod";
-import { EVOLUTION_IDS } from "./game/Colony";
+import { EVOLUTION_IDS, SPECIES_IDS } from "./game/Colony";
 import {
   AllPlayers,
   Difficulty,
@@ -330,6 +330,7 @@ export const GameConfigSchema = z.object({
   // ids are private lobby ids, which are join secrets.
   pool: PoolConfigSchema.optional(),
   topAnts: z.boolean().optional(),
+  topAntsSpecies: z.enum(SPECIES_IDS).optional(),
 });
 
 // What a host sends in update_game_config. maxPlayers is the private-lobby

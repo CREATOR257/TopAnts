@@ -188,18 +188,24 @@
   },
   "build_menu": {
     "desc": {
+      "ant_brood_chamber": "+10% colony reproduction. One per colony.",
       "atom_bomb": "Small explosion",
+      "beetle_nursery": "+10% reproduction; growing beetles need nutrients. One per colony.",
+      "butterfly_migration_roost": "+15% migration speed at sea. One per colony.",
       "city": "Increases colony population capacity; upgrade at the same nest",
       "defense_post": "Fortifies nearby borders against territorial attacks",
-      "factory": "Creates railroads and spawns trains",
+      "factory": "Produces 500 nutrients/sec per level, plus deliveries along connected insect trails",
       "hydrogen_bomb": "Large explosion",
       "mirv": "Huge explosion, only targets selected player",
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate nutrients",
       "sam_launcher": "Defends against incoming nukes",
+      "spider_web_nest": "1.5× fort strength within 30 tiles. Recover nutrients from enemy casualties while fighting under your web, up to 500/sec.",
+      "termite_bastion": "Twice normal fort strength within 30 tiles. Later bastions cost more, up to 450k.",
       "warship": "Captures trade ships, destroys ships and boats"
     },
     "not_enough_money": "Not enough nutrients",
+    "specialist_unavailable": "Needs owned land, enough nutrients and a free structure slot.",
     "upgrade_amount": "x{amount}",
     "warship_shift_hint": "Hold Shift and drag to select multiple warships at once"
   },
@@ -898,40 +904,40 @@
     "wants_to_renew_alliance": "{name} wants to renew your alliance"
   },
   "evolution": {
-    "level": "Level {level}/{max}",
+    "level": "Level {level}",
     "requires": "Requires {upgrade}, level {level}",
     "research": "Research",
-    "researched": "Researched",
     "researching": "Researching…",
     "species_only": "Available to {species}",
     "status": {
       "funds": "Not enough nutrients",
-      "max_level": "Fully researched",
       "no_colony": "No colony selected",
+      "numeric_limit": "This evolution level cannot be represented safely.",
       "prerequisite": "Research the prerequisite first",
+      "retired": "This evolution is no longer available.",
       "species": "Unavailable to this species"
     },
     "title": "Evolution",
     "upgrades": {
       "brood": {
         "benefit": "+10% reproduction per level",
-        "description": "Improve colony reproduction.",
-        "name": "Reproductive brood"
+        "description": "Increase your colony’s reproduction rate.",
+        "name": "Reproduction"
       },
       "capacity": {
-        "benefit": "+10% population capacity",
+        "benefit": "+10% population capacity per level",
         "description": "Support more insects with your territory and nests.",
         "name": "Colony capacity"
       },
       "chambers": {
-        "benefit": "+15% fortification effectiveness",
-        "description": "Strengthen colony fortifications.",
-        "name": "Reinforced chambers"
+        "benefit": "Enemy attacks face +10% resistance per level",
+        "description": "Strengthen resistance to enemy territorial attacks.",
+        "name": "Defence"
       },
       "swarm": {
-        "benefit": "10% fewer losses attacking enemy territory",
-        "description": "Coordinate territorial attacks.",
-        "name": "Swarm coordination"
+        "benefit": "Fewer attack casualties each level, with diminishing returns",
+        "description": "Reduce the swarm lost while conquering enemy territory.",
+        "name": "Attack"
       }
     }
   },
@@ -941,6 +947,17 @@
     "live": "LIVE",
     "minimize": "Minimize",
     "open_on_twitch": "Open {channel} on Twitch"
+  },
+  "food_hotspot": {
+    "benefit": "Foraging Chambers within {radius} tiles gain +{percent}% passive nutrients while your colony controls the patch centre.",
+    "build_bonus": "{patch}: +{percent}% passive nutrients here.",
+    "build_capture": "Capture {patch} to gain +{percent}% passive nutrients here.",
+    "build_hint": "Control a food patch and build nearby for bonus nutrients.",
+    "controlled_by": "Controlled by {colony}",
+    "fruit": "Fallen fruit",
+    "nectar": "Nectar patch",
+    "unclaimed": "Unclaimed food patch",
+    "wood": "Decaying wood"
   },
   "free_play": {
     "account": "Your account, stats, friends and cosmetics",
@@ -1023,7 +1040,7 @@
     "teams": "Teams"
   },
   "game_settings": {
-    "bots": "Tribes: ",
+    "bots": "Small AI colonies",
     "compact_map": "Compact Map",
     "custom_alliances": "Alliance Duration",
     "disable_units": "Disable Units",
@@ -1034,7 +1051,7 @@
     "instant_build": "Instant build",
     "max_timer": "Game length (minutes)",
     "mins_placeholder": "Mins",
-    "nations": "Colonies: ",
+    "nations": "Developed AI colonies",
     "options": "Options",
     "overtime": "Overtime after (minutes)",
     "random_spawn": "Random spawn",
@@ -1080,8 +1097,8 @@
     "cosmetics_nuke_explosions_label": "Nuke explosions",
     "cosmetics_nuke_trails_desc": "Custom nuke trail effects",
     "cosmetics_nuke_trails_label": "Nuke trails",
-    "cosmetics_railroads_desc": "Custom railroad colors",
-    "cosmetics_railroads_label": "Railroads",
+    "cosmetics_railroads_desc": "Custom insect trail colors",
+    "cosmetics_railroads_label": "Insect Trails",
     "cosmetics_show_from_desc": "Whose cosmetics are drawn. Your own cosmetics are always shown.",
     "cosmetics_show_from_everyone": "Everyone",
     "cosmetics_show_from_label": "Show cosmetics from",
@@ -1091,8 +1108,8 @@
     "cosmetics_structures_label": "Structures",
     "cosmetics_territory_skins_desc": "Territory skins and patterns",
     "cosmetics_territory_skins_label": "Territory skins",
-    "cosmetics_trains_desc": "Custom train colors",
-    "cosmetics_trains_label": "Trains",
+    "cosmetics_trains_desc": "Custom forager colors",
+    "cosmetics_trains_label": "Foragers",
     "cosmetics_transport_ship_trails_desc": "Custom boat trail effects",
     "cosmetics_transport_ship_trails_label": "Boat trails",
     "cosmetics_warships_desc": "Custom warship colors",
@@ -1132,8 +1149,8 @@
     "name_cull_desc": "Hide names smaller than this size",
     "name_cull_label": "Minimum name size",
     "name_scale_label": "Name Scale",
-    "naval_hover_highlight_desc": "Highlight the owner of naval units when hovering over them.",
-    "naval_hover_highlight_label": "Naval Hover Highlight",
+    "naval_hover_highlight_desc": "Highlight the owner of migration rafts when hovering over them.",
+    "naval_hover_highlight_label": "Migration Hover Highlight",
     "nuke_color_desc": "Color of the fallout tint left on territory after a nuke.",
     "nuke_color_label": "Nuke fallout color",
     "ocean_color_desc": "Base color of ocean.",
@@ -1152,10 +1169,10 @@
     "preset_name_placeholder": "Preset name",
     "preset_night": "Night",
     "preset_night_desc": "Darkened map with glowing structures and units",
-    "rail_distance_desc": "How far zoomed out train tracks remain visible",
-    "rail_distance_label": "Train track draw distance",
-    "rail_thickness_desc": "How wide train tracks are drawn",
-    "rail_thickness_label": "Train track thickness",
+    "rail_distance_desc": "How far insect paths remain visible while zooming out.",
+    "rail_distance_label": "Insect Trail Draw Distance",
+    "rail_thickness_desc": "Adjust the visual width of insect paths.",
+    "rail_thickness_label": "Insect Trail Width",
     "reset_desc": "Clear all graphics overrides",
     "reset_label": "Reset to defaults",
     "sand_color_desc": "Base color for shores.",
@@ -1401,7 +1418,7 @@
     "cities": "Nests",
     "clan": "Clan",
     "configure_columns": "Configure columns",
-    "factories": "Factories",
+    "factories": "Foraging Chambers",
     "gold": "Nutrients",
     "goldIncomePerMin": "Nutrients Income/min",
     "launchers": "Launchers",
@@ -1415,7 +1432,7 @@
     "sams": "SAMs",
     "shipTradeGoldPerMin": "Ship Trade Nutrients/min",
     "team": "Team",
-    "trainTradeGoldPerMin": "Train Trade Nutrients/min",
+    "trainTradeGoldPerMin": "Trail nutrients/min",
     "troops": "Insects",
     "type": "Type",
     "warships": "Warships"
@@ -2220,23 +2237,38 @@
   "species": {
     "ants": {
       "name": "Ants",
-      "nest_name": "Ant Nest"
+      "nest_name": "Ant Nest",
+      "specialist": "Brood Chamber: +10% colony reproduction for 150k nutrients. One per colony.",
+      "strength": "Strength: +20% reproduction.",
+      "weakness": "Weakness: 10% lighter territorial defence."
     },
     "beetles": {
       "name": "Beetles",
-      "nest_name": "Burrow"
+      "nest_name": "Burrow",
+      "specialist": "Beetle Nursery: +10% colony reproduction for 150k nutrients. One per colony.",
+      "strength": "Strength: 20% fewer attacker casualties.",
+      "weakness": "Weakness: reproduction costs 1 nutrient per 5 new insects; growth slows when nutrients run out."
     },
     "butterflies": {
       "name": "Butterflies",
-      "nest_name": "Breeding Grounds"
+      "nest_name": "Breeding Grounds",
+      "specialist": "Migration Roost: +15% sea migration speed for 150k nutrients. One per colony.",
+      "strength": "Strength: 40% faster migration at sea.",
+      "weakness": "Weakness: 15% lighter territorial defence."
     },
     "spiders": {
       "name": "Spiders",
-      "nest_name": "Nesting Grounds"
+      "nest_name": "Nesting Grounds",
+      "specialist": "Web Nest: 30-tile range; combat recovery up to 500 nutrients/sec per colony. Starts at 150k nutrients, rising to 450k.",
+      "strength": "Strength: Web Nests provide 1.5× fort strength and recover nutrients from enemy casualties under your webs.",
+      "weakness": "Weakness: outside friendly web range, attacks have 15% more casualties and 15% higher conquest cost."
     },
     "termites": {
       "name": "Termites",
-      "nest_name": "Termite Mound"
+      "nest_name": "Termite Mound",
+      "specialist": "Termite Bastion: 30-tile defence range. Starts at 150k nutrients; later bastions cost up to 450k.",
+      "strength": "Strength: Termite Bastions have twice normal fort strength.",
+      "weakness": "Weakness: expansion into neutral land is 15% slower."
     }
   },
   "steam_grant": {
@@ -2460,22 +2492,26 @@
     "title": "Logging in..."
   },
   "topants": {
-    "defeat": "The termite colony won this skirmish.",
+    "choose_species": "Your species",
+    "defeat": "Another colony won this skirmish.",
     "difficulty_info_troops": "{percent}% of base population capacity",
     "difficulty_info_troops_same": "standard population capacity",
     "help_attack_key": "Attack the territory under the pointer.",
     "help_controls": "Choose a starting location, then click neighboring wilderness or enemy territory to send your swarm. Use the original attack-ratio slider to choose how many insects to send. Right-click for the contextual menu. Drag to pan and scroll to zoom; the original keyboard camera controls also work.",
     "help_controls_title": "Map and attacks",
-    "help_evolution": "Open Evolution from the small button beside the game timer. Nutrients pay for reproduction, capacity and species-specific combat adaptations. Prerequisites, levels and costs appear on each upgrade.",
-    "help_intro": "TopAnts: The Living Frontier adapts OpenFront’s territorial warfare into an offline ant-versus-termite skirmish.",
-    "help_structures": "Build nests to increase population capacity and fortifications to defend nearby borders. Select a nest again at its location to upgrade it using the existing building controls. Termite reinforced-chambers Evolution improves fortification effectiveness. Territory and combat still work as in OpenFront.",
+    "help_evolution": "Open Evolution beside the game timer. Defence, Attack and Reproduction are repeatable for every insect species, with a higher nutrient cost for each level. Attack-loss reductions have diminishing returns.",
+    "help_food": "Nectar, fallen fruit and decaying wood are food objectives. Control a patch centre and build Foraging Chambers within 32 tiles for +50% passive production. Hover its marker or select a Foraging Chamber to see the range.",
+    "help_intro": "TopAnts: The Living Frontier adapts OpenFront’s territorial warfare into offline insect skirmishes with the original bots and maps.",
+    "help_migration": "To cross water, use the original water-attack key or the Migration Raft action in the contextual menu. A leaf raft carries your swarm from your coastline to the target coast. No port is needed.",
+    "help_species": "Choose any of the five species in skirmish setup. Every species retains nests, fortifications, Foraging Chambers and migration rafts, plus its own specialist structure in the original build controls. Specialist growth and migration buildings are limited to one per colony. Bastions and Web Nests cover 30 tiles; overlapping defences use the strongest structure. Defensive specialists cost 150k, then 300k, up to 450k nutrients.",
+    "help_structures": "Build nests for population capacity and fortifications for border defence. Foraging Chambers produce 500 nutrients per second per level. Nearby nests and chambers connect automatically with insect trails; foragers deliver additional nutrients to nests. Use the original build and upgrade controls to develop your structures.",
     "help_structures_title": "Colony structures",
+    "help_trails": "Protect your insect trails: foragers carry extra nutrients from chambers to connected nests. Capturing enemy territory across a trail interrupts deliveries. Chambers keep producing their passive nutrients while routes are cut.",
     "help_win": "Capture the frontier to win. The original victory and elimination rules determine the result.",
-    "land_maps": "This first skirmish uses connected land maps. Overseas migration and additional maps are planned.",
     "offline_skirmish": "Offline skirmish",
-    "skirmish_description": "Lead an ant colony against one termite colony.",
+    "skirmish_description": "Lead your insect colony against OpenFront’s original AI colonies on the original maps.",
     "title": "TopAnts: The Living Frontier",
-    "victory": "Your ant colony controls the frontier."
+    "victory": "Your colony controls the frontier."
   },
   "troubleshooting": {
     "battery": "Battery",
@@ -2561,16 +2597,22 @@
     "title": "Tutorial"
   },
   "unit_type": {
+    "ant_brood_chamber": "Brood Chamber",
     "atom_bomb": "Atom Bomb",
-    "boat": "Boat",
+    "beetle_nursery": "Beetle Nursery",
+    "boat": "Migration Raft",
+    "butterfly_migration_roost": "Migration Roost",
     "city": "Colony Nest",
     "defense_post": "Colony Fortification",
-    "factory": "Factory",
+    "factory": "Foraging Chamber",
     "hydrogen_bomb": "Hydrogen Bomb",
     "mirv": "MIRV",
     "missile_silo": "Missile Silo",
     "port": "Port",
     "sam_launcher": "SAM Launcher",
+    "spider_web_nest": "Web Nest",
+    "termite_bastion": "Termite Bastion",
+    "train": "Forager",
     "warship": "Warship"
   },
   "update_available": {
@@ -2615,8 +2657,8 @@
     "audio_test": "Test",
     "audio_test_master_muted": "Turn the master volume up to hear test sounds.",
     "audio_test_muted": "Turn this category up to hear the test sound.",
-    "boat_attack": "Boat Attack",
-    "boat_attack_desc": "Send a boat attack to the tile under your cursor.",
+    "boat_attack": "Swarm Migration",
+    "boat_attack_desc": "Send a Migration Raft to the coastal target under the pointer.",
     "box_select_warships": "Box-Select Warships",
     "box_select_warships_desc": "Hold this key and drag to select multiple warships.",
     "break_alliance": "Break Alliance (Betray)",
@@ -2628,8 +2670,8 @@
     "build_controls": "Build Controls",
     "build_defense_post": "Build Colony Fortification",
     "build_defense_post_desc": "Build a Colony Fortification under your cursor.",
-    "build_factory": "Build Factory",
-    "build_factory_desc": "Build a Factory under your cursor.",
+    "build_factory": "Build Foraging Chamber",
+    "build_factory_desc": "Select a nutrient-producing Foraging Chamber for placement or upgrade.",
     "build_hydrogen_bomb": "Build Hydrogen Bomb",
     "build_hydrogen_bomb_desc": "Build a Hydrogen Bomb under your cursor.",
     "build_menu_modifier": "Build Menu Modifier",

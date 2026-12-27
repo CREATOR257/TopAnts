@@ -54,9 +54,9 @@ const chatIcon = assetUrl("images/ChatIconWhite.svg");
 const requestAllianceIcon = assetUrl("images/AllianceIconWhite.svg");
 const breakAllianceIcon = assetUrl("images/TraitorIconWhite.svg");
 const targetIcon = assetUrl("images/TargetIconWhite.svg");
-const boatIcon = assetUrl("images/BoatIconWhite.svg");
+const boatIcon = assetUrl("images/MigrationRaftIcon.svg");
 const cityIcon = assetUrl("images/ColonyNestIcon.svg");
-const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
+const factoryIcon = assetUrl("images/ForagingChamberIcon.svg");
 const goldCoinIcon = assetUrl("images/NutrientsIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
@@ -869,14 +869,23 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
           ${unit.owner().displayName()}
         </div>
         <div class="mt-1">
-          <div class="text-sm opacity-80">${unit.type()}</div>
+          <div class="text-sm opacity-80">
+            ${unit.owner().colonyState?.()
+              ? unit.type() === UnitType.TransportShip
+                ? translateText("unit_type.boat")
+                : unit.type() === UnitType.Train
+                  ? translateText("unit_type.train")
+                  : unit.type()
+              : unit.type()}
+          </div>
           ${unit.hasHealth()
             ? html` <div class="text-sm">Health: ${unit.health()}</div> `
             : ""}
           ${unit.type() === UnitType.TransportShip
             ? html`
                 <div class="text-sm">
-                  Troops: ${renderTroops(unit.troops())}
+                  ${translateText("player_panel.troops")}:
+                  ${renderTroops(unit.troops())}
                 </div>
               `
             : ""}

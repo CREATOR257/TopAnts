@@ -59,6 +59,10 @@ import {
   zTiles,
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import {
+  isSpeciesStructure,
+  specialistStructureDefinition,
+} from "@openfront/engine-lib/SpeciesStructures";
+import {
   assertNever,
   findClosestBy,
   minInt,
@@ -154,6 +158,9 @@ export class PlayerImpl implements Player {
   private _troops: bigint;
   private _colony: ColonyState | null = null;
   private _colonyModifiers: ColonyModifiers = DEFAULT_COLONY_MODIFIERS;
+  private _colonyModifierUnitsVersion = -1;
+  private _colonySpecialistCandidates: readonly Unit[] = [];
+  private _colonyCompletedSpecialists = 0;
 
   /** Cumulative ship-trade revenue (arrival credit for src + dst port owners). */
   private _tradeGold: bigint = 0n;
@@ -163,6 +170,8 @@ export class PlayerImpl implements Player {
   private _piracyGold: bigint = 0n;
   /** Cumulative gold received from all sources (incremented in addGold). */
   private _goldEarned: bigint = 0n;
+  private _webScavengeTick = -1;
+  private _webNutrientsThisTick = 0;
 
   markedTraitorTick = -1;
   markedDoomsdayClockTick = -1;
@@ -234,7 +243,10 @@ export class PlayerImpl implements Player {
     if (mg.config().gameConfig().topAnts) {
       this._colony = Object.freeze({
         species:
-          playerInfo.playerType === PlayerType.Human ? "ants" : "termites",
+          playerInfo.speciesId ??
+          (playerInfo.playerType === PlayerType.Human
+            ? (mg.config().gameConfig().topAntsSpecies ?? "ants")
+            : "termites"),
         evolutions: Object.freeze({
           brood: 0,
           capacity: 0,
@@ -251,6 +263,48 @@ export class PlayerImpl implements Player {
   }
 
   colonyModifiers(): ColonyModifiers {
+    if (this._colony === null) return this._colonyModifiers;
+    const unitsChanged =
+      this._colonyModifierUnitsVersion !== this._myUnitsVersion;
+    if (unitsChanged) {
+      this._colonySpecialistCandidates = this.units([
+        UnitType.AntBroodChamber,
+        UnitType.BeetleNursery,
+        UnitType.ButterflyMigrationRoost,
+      ]);
+      this._colonyModifierUnitsVersion = this._myUnitsVersion;
+    }
+    // A tile can change hands before the next PlayerExecution captures its
+    // structure. Check only cached specialist candidates so its effect stops
+    // immediately, without scanning every structure or every territory tile.
+    let mask = 0;
+    for (const unit of this._colonySpecialistCandidates) {
+      if (
+        !unit.isActive() ||
+        unit.isUnderConstruction() ||
+        this.mg.ownerID(unit.tile()) !== this.smallID()
+      )
+        continue;
+      switch (unit.type()) {
+        case UnitType.AntBroodChamber:
+          mask |= 1;
+          break;
+        case UnitType.BeetleNursery:
+          mask |= 2;
+          break;
+        case UnitType.ButterflyMigrationRoost:
+          mask |= 4;
+          break;
+      }
+    }
+    if (unitsChanged || mask !== this._colonyCompletedSpecialists) {
+      const completed: UnitType[] = [];
+      if (mask & 1) completed.push(UnitType.AntBroodChamber);
+      if (mask & 2) completed.push(UnitType.BeetleNursery);
+      if (mask & 4) completed.push(UnitType.ButterflyMigrationRoost);
+      this._colonyModifiers = computeColonyModifiers(this._colony, completed);
+      this._colonyCompletedSpecialists = mask;
+    }
     return this._colonyModifiers;
   }
 
@@ -258,7 +312,12 @@ export class PlayerImpl implements Player {
     if (!this.isAlive() || !this.hasSpawned() || this.mg.inSpawnPhase())
       return false;
     const status = evolutionResearchStatus(this._colony, id, this._gold);
-    if (!status.available || status.cost === null || this._colony === null)
+    if (
+      !status.available ||
+      status.cost === null ||
+      this._colony === null ||
+      !Number.isSafeInteger(status.level + 1)
+    )
       return false;
     this.removeGold(status.cost);
     this._colony = Object.freeze({
@@ -268,7 +327,7 @@ export class PlayerImpl implements Player {
         [id]: status.level + 1,
       }),
     });
-    this._colonyModifiers = computeColonyModifiers(this._colony);
+    this._colonyModifierUnitsVersion = -1;
     return true;
   }
 
@@ -1422,6 +1481,33 @@ export class PlayerImpl implements Player {
     return actualRemoved;
   }
 
+  addWebScavengeIncome(actualEnemyLoss: number): Gold {
+    if (
+      !this.mg.config().gameConfig().topAnts ||
+      !Number.isFinite(actualEnemyLoss) ||
+      actualEnemyLoss <= 0
+    )
+      return 0n;
+    const tick = this.mg.ticks();
+    if (this._webScavengeTick !== tick) {
+      this._webScavengeTick = tick;
+      this._webNutrientsThisTick = 0;
+    }
+    // Two nutrients per enemy casualty, with one shared 50/tick budget. At the
+    // original 10Hz this is at most 500/second, regardless of overlapping webs
+    // or simultaneous attacks. Budget state also survives snapshots.
+    const amount = Math.min(
+      50 - this._webNutrientsThisTick,
+      Math.floor(actualEnemyLoss * 2),
+    );
+    if (amount <= 0) return 0n;
+    this._webNutrientsThisTick += amount;
+    const income = BigInt(amount);
+    this.addGold(income);
+    this.mg.stats().goldWork(this, income);
+    return income;
+  }
+
   troops(): number {
     return Number(this._troops);
   }
@@ -1458,6 +1544,9 @@ export class PlayerImpl implements Player {
       throw new Error(
         `Attempted to build disabled unit ${type} at tile ${spawnTile} by player ${this.name()}`,
       );
+    }
+    if (isSpeciesStructure(type) && !this.canBuildUnitType(type)) {
+      throw new Error(`Cannot build specialist ${type} for ${this.name()}`);
     }
 
     const cost = this.mg.unitInfo(type).cost(this.mg, this);
@@ -1512,6 +1601,17 @@ export class PlayerImpl implements Player {
   ): boolean {
     if (this.mg.config().isUnitDisabled(unitType)) {
       return false;
+    }
+    if (isSpeciesStructure(unitType)) {
+      const definition = specialistStructureDefinition(unitType);
+      if (this.colonyState()?.species !== definition.speciesId) return false;
+      if (
+        definition.maxPerColony !== undefined &&
+        this.units(unitType).filter((unit) => unit.isActive()).length >=
+          definition.maxPerColony
+      ) {
+        return false;
+      }
     }
     const cost = knownCost ?? this.mg.unitInfo(unitType).cost(this.mg, this);
     if (this._gold < cost) {
@@ -1676,6 +1776,11 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.AntBroodChamber:
+      case UnitType.TermiteBastion:
+      case UnitType.BeetleNursery:
+      case UnitType.SpiderWebNest:
+      case UnitType.ButterflyMigrationRoost:
         return this.landBasedStructureSpawn(targetTile, validTiles);
       default:
         assertNever(unitType);
@@ -1919,7 +2024,10 @@ export class PlayerImpl implements Player {
     return (
       simpleHash(this.id()) * (this.troops() + this.numTilesOwned()) +
       this._units.reduce((acc, unit) => acc + unit.hash(), 0) +
-      colonyHash
+      colonyHash +
+      (this._webScavengeTick < 0
+        ? 0
+        : simpleHash(`${this._webScavengeTick}:${this._webNutrientsThisTick}`))
     );
   }
   toString(): string {
@@ -2045,6 +2153,8 @@ export class PlayerImpl implements Player {
       trainGold: this._trainGold,
       piracyGold: this._piracyGold,
       goldEarned: this._goldEarned,
+      webScavengeTick: this._webScavengeTick,
+      webNutrientsThisTick: this._webNutrientsThisTick,
       markedTraitorTick: this.markedTraitorTick,
       markedDoomsdayClockTick: this.markedDoomsdayClockTick,
       rottedAtTick: this.rottedAtTick,
@@ -2115,6 +2225,9 @@ export class PlayerImpl implements Player {
             evolutions: Object.freeze({ ...s.colony.evolutions }),
           });
     this._colonyModifiers = computeColonyModifiers(this._colony);
+    this._colonyModifierUnitsVersion = -1;
+    this._colonySpecialistCandidates = [];
+    this._colonyCompletedSpecialists = 0;
     this._team = s.team;
     this._lastTileChange = s.lastTileChange;
     this._tileChangeVersion = s.tileChangeVersion;
@@ -2125,6 +2238,8 @@ export class PlayerImpl implements Player {
     this._trainGold = s.trainGold;
     this._piracyGold = s.piracyGold;
     this._goldEarned = s.goldEarned;
+    this._webScavengeTick = s.webScavengeTick;
+    this._webNutrientsThisTick = s.webNutrientsThisTick;
     this.markedTraitorTick = s.markedTraitorTick;
     this.markedDoomsdayClockTick = s.markedDoomsdayClockTick;
     this.rottedAtTick = s.rottedAtTick;
@@ -2186,8 +2301,11 @@ export class PlayerImpl implements Player {
 
 export const PlayerSnapshot = snapshotType({
   name: "Player",
-  version: 2,
-  migrations: { 1: (state) => ({ ...state, colony: null }) },
+  version: 3,
+  migrations: {
+    1: (state) => ({ ...state, colony: null }),
+    2: (state) => ({ ...state, webScavengeTick: -1, webNutrientsThisTick: 0 }),
+  },
   schema: z.object({
     smallID: zInt(),
     info: PlayerInfoSchema,
@@ -2202,6 +2320,8 @@ export const PlayerSnapshot = snapshotType({
     trainGold: z.bigint(),
     piracyGold: z.bigint(),
     goldEarned: z.bigint(),
+    webScavengeTick: zInt(),
+    webNutrientsThisTick: zInt(),
     markedTraitorTick: zInt(),
     markedDoomsdayClockTick: zInt(),
     rottedAtTick: zInt(),

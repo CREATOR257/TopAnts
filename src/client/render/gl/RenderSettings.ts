@@ -417,6 +417,8 @@ export interface RenderSettings {
     fillAlpha: number;
   };
   tileDrip: {
+    /** Render-only colour blend duration after an ownership patch reaches the GPU. */
+    ownershipFadeMs: number;
     /**
      * Round-robin bucket count for staggering territory tile uploads across
      * render frames. One bucket drains per frame at 60Hz. 12 ≈ 200ms max

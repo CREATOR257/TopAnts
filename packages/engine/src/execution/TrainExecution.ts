@@ -122,6 +122,13 @@ export class TrainExecution implements Execution {
       return;
     }
 
+    // Foragers can be intercepted where a rival colony takes the trail. Keep
+    // neutral/friendly routes and the upstream rail simulation unchanged.
+    if (this.trailIsIntercepted()) {
+      this.deleteTrain();
+      return;
+    }
+
     const tile = this.getNextTile();
     if (tile) {
       this.updateCarsPositions(tile);
@@ -129,6 +136,32 @@ export class TrainExecution implements Execution {
       this.targetReached();
       this.deleteTrain();
     }
+  }
+
+  private trailIsIntercepted(): boolean {
+    if (!this.mg?.config().gameConfig().topAnts || !this.currentRailroad) {
+      return false;
+    }
+    const tiles = this.currentRailroad.getTiles();
+    // Include the current tile and every traversed tile, even when speed skips
+    // over a single captured square. Work is bounded by carrier speed, not the
+    // entire route length.
+    for (
+      let i = this.currentTile;
+      i <= Math.min(this.currentTile + this.speed, tiles.length - 1);
+      i++
+    ) {
+      const owner = this.mg.owner(tiles[i]);
+      if (
+        owner.isPlayer() &&
+        owner !== this.player &&
+        !owner.isOnSameTeam(this.player) &&
+        !owner.isAlliedWith(this.player)
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   loadCargo() {

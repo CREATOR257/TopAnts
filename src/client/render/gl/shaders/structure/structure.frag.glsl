@@ -126,7 +126,13 @@ float shapeSDF(vec2 p, float R) {
     return sdPolygon(p, R, 8.0, 0.0);         // Defense Post → octagon (flat top)
   if (vAtlasIdx < 4.5)
     return sdPolygon(p, R, 4.0, 0.0);         // SAM Launcher → square (flat sides)
-  return sdPolygon(p, R, 3.0, PI * 0.5);      // Missile Silo → triangle (vertex up)
+  if (vAtlasIdx < 5.5)
+    return sdPolygon(p, R, 3.0, PI * 0.5);    // Missile Silo → triangle (vertex up)
+  if (vAtlasIdx > 6.5 && vAtlasIdx < 7.5)
+    return sdPolygon(p, R, 8.0, 0.0);         // Termite Bastion → fortified octagon
+  if (vAtlasIdx > 8.5 && vAtlasIdx < 9.5)
+    return sdPolygon(p, R, 6.0, PI / 6.0);    // Web Nest → woven hexagon
+  return length(p) - R;                      // Other specialist nests → circle
 }
 
 void main() {

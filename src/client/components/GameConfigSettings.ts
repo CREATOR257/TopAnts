@@ -377,20 +377,31 @@ export class GameConfigSettings extends LitElement {
   }
 
   private renderUnitTypeOptions(disabledUnits: UnitType[]): TemplateResult[] {
-    return unitOptions.map(({ type, translationKey }) => {
-      const isEnabled = !disabledUnits.includes(type);
-      return html`
-        <button
-          class="${cardClass(isEnabled, "p-4 text-center")}"
-          aria-pressed=${isEnabled}
-          @click=${() => this.handleUnitToggle(type, isEnabled)}
-        >
-          <span class="${CARD_LABEL_CLASS} ${stateTextClass(isEnabled)}">
-            ${translateText(translationKey)}
-          </span>
-        </button>
-      `;
-    });
+    return unitOptions
+      .filter(
+        ({ type }) =>
+          !isTopAntsOffline() ||
+          [
+            UnitType.City,
+            UnitType.DefensePost,
+            UnitType.Factory,
+            UnitType.TransportShip,
+          ].includes(type),
+      )
+      .map(({ type, translationKey }) => {
+        const isEnabled = !disabledUnits.includes(type);
+        return html`
+          <button
+            class="${cardClass(isEnabled, "p-4 text-center")}"
+            aria-pressed=${isEnabled}
+            @click=${() => this.handleUnitToggle(type, isEnabled)}
+          >
+            <span class="${CARD_LABEL_CLASS} ${stateTextClass(isEnabled)}">
+              ${translateText(translationKey)}
+            </span>
+          </button>
+        `;
+      });
   }
 
   private renderMapSearchInput(): TemplateResult {
@@ -561,18 +572,34 @@ export class GameConfigSettings extends LitElement {
                 </div>
               </section>
             `}
-        ${isTopAntsOffline()
-          ? nothing
-          : renderSection(
-              OPTIONS_ICON,
-              "text-orange-400",
-              "bg-orange-500/20",
-              settings.options.titleKey,
-              html`
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div
+        ${renderSection(
+          OPTIONS_ICON,
+          "text-orange-400",
+          "bg-orange-500/20",
+          settings.options.titleKey,
+          html`
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div
+                class="col-span-2 rounded-xl p-4 flex flex-col justify-center border transition-all duration-200 ${settings
+                  .options.bots.value > 0
+                  ? ACTIVE_CARD
+                  : INACTIVE_CARD}"
+              >
+                <fluent-slider
+                  min="0"
+                  max="400"
+                  step="1"
+                  .value=${settings.options.bots.value}
+                  labelKey=${settings.options.bots.labelKey}
+                  disabledKey=${settings.options.bots.disabledKey}
+                  @value-changed=${this.handleBotsChanged}
+                ></fluent-slider>
+              </div>
+
+              ${settings.options.nations && !settings.options.nations.hidden
+                ? html`<div
                     class="col-span-2 rounded-xl p-4 flex flex-col justify-center border transition-all duration-200 ${settings
-                      .options.bots.value > 0
+                      .options.nations.value > 0
                       ? ACTIVE_CARD
                       : INACTIVE_CARD}"
                   >
@@ -580,40 +607,29 @@ export class GameConfigSettings extends LitElement {
                       min="0"
                       max="400"
                       step="1"
-                      .value=${settings.options.bots.value}
-                      labelKey=${settings.options.bots.labelKey}
-                      disabledKey=${settings.options.bots.disabledKey}
-                      @value-changed=${this.handleBotsChanged}
+                      .value=${settings.options.nations.value}
+                      .defaultValue=${settings.options.nations.defaultValue}
+                      defaultLabelKey="common.map_default"
+                      labelKey=${settings.options.nations.labelKey}
+                      disabledKey=${settings.options.nations.disabledKey}
+                      @value-changed=${this.handleNationsChanged}
                     ></fluent-slider>
-                  </div>
-
-                  ${settings.options.nations && !settings.options.nations.hidden
-                    ? html`<div
-                        class="col-span-2 rounded-xl p-4 flex flex-col justify-center border transition-all duration-200 ${settings
-                          .options.nations.value > 0
-                          ? ACTIVE_CARD
-                          : INACTIVE_CARD}"
-                      >
-                        <fluent-slider
-                          min="0"
-                          max="400"
-                          step="1"
-                          .value=${settings.options.nations.value}
-                          .defaultValue=${settings.options.nations.defaultValue}
-                          defaultLabelKey="common.map_default"
-                          labelKey=${settings.options.nations.labelKey}
-                          disabledKey=${settings.options.nations.disabledKey}
-                          @value-changed=${this.handleNationsChanged}
-                        ></fluent-slider>
-                      </div>`
-                    : nothing}
-                  ${settings.options.toggles.map((toggle) =>
-                    this.renderOptionToggle(toggle),
-                  )}
-                  ${settings.options.inputCards}
-                </div>
-              `,
-            )}
+                  </div>`
+                : nothing}
+              ${settings.options.toggles
+                .filter(
+                  (toggle) =>
+                    !isTopAntsOffline() ||
+                    ![
+                      "game_settings.water_nukes",
+                      "game_settings.doomsday_clock",
+                    ].includes(toggle.labelKey),
+                )
+                .map((toggle) => this.renderOptionToggle(toggle))}
+              ${settings.options.inputCards}
+            </div>
+          `,
+        )}
         ${!isTopAntsOffline() && settings.hostCheats?.visible
           ? renderSection(
               HOST_CHEATS_ICON,
@@ -635,24 +651,18 @@ export class GameConfigSettings extends LitElement {
               `,
             )
           : nothing}
-        ${isTopAntsOffline()
-          ? nothing
-          : renderSection(
-              ENABLES_ICON,
-              "text-teal-400",
-              "bg-teal-500/20",
-              settings.unitTypes.titleKey,
-              html`
-                <div
-                  class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4"
-                >
-                  ${this.renderUnitTypeOptions(
-                    settings.unitTypes.disabledUnits,
-                  )}
-                </div>
-              `,
-              "space-y-6 pb-6",
-            )}
+        ${renderSection(
+          ENABLES_ICON,
+          "text-teal-400",
+          "bg-teal-500/20",
+          settings.unitTypes.titleKey,
+          html`
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              ${this.renderUnitTypeOptions(settings.unitTypes.disabledUnits)}
+            </div>
+          `,
+          "space-y-6 pb-6",
+        )}
       </div>
     `;
   }

@@ -3,6 +3,7 @@ import { TileRef } from "@openfront/engine-api/game/GameMap";
 export enum PackedMotionPlanKind {
   GridPathSet = 1,
   TrainRailPathSet = 2,
+  ScaledGridPathSet = 3,
 }
 
 export interface GridPathPlan {
@@ -11,6 +12,9 @@ export interface GridPathPlan {
   planId: number;
   startTick: number;
   ticksPerStep: number;
+  /** Optional integer percentage and carried hundredths for insect migration. */
+  speedPercent?: number;
+  speedRemainder?: number;
   /**
    * TileRef path where `path[0]` is the unit tile at `startTick`.
    */
@@ -44,7 +48,8 @@ export function packMotionPlans(
     switch (record.kind) {
       case "grid": {
         const pathLen = (record.path.length >>> 0) as number;
-        totalWords += 2 + 5 + pathLen;
+        totalWords +=
+          2 + 5 + (record.speedPercent === undefined ? 0 : 2) + pathLen;
         break;
       }
       case "train": {
@@ -65,15 +70,22 @@ export function packMotionPlans(
       case "grid": {
         const path = record.path as ArrayLike<number>;
         const pathLen = path.length >>> 0;
-        const wordCount = 2 + 5 + pathLen;
+        const scaled = record.speedPercent !== undefined;
+        const wordCount = 2 + 5 + (scaled ? 2 : 0) + pathLen;
 
-        out[offset++] = PackedMotionPlanKind.GridPathSet;
+        out[offset++] = scaled
+          ? PackedMotionPlanKind.ScaledGridPathSet
+          : PackedMotionPlanKind.GridPathSet;
         out[offset++] = wordCount >>> 0;
         out[offset++] = record.unitId >>> 0;
         out[offset++] = record.planId >>> 0;
         out[offset++] = record.startTick >>> 0;
         out[offset++] = record.ticksPerStep >>> 0;
         out[offset++] = pathLen >>> 0;
+        if (scaled) {
+          out[offset++] = record.speedPercent! >>> 0;
+          out[offset++] = (record.speedRemainder ?? 0) >>> 0;
+        }
 
         for (let i = 0; i < pathLen; i++) {
           out[offset++] = path[i] >>> 0;
@@ -135,7 +147,8 @@ export function unpackMotionPlans(packed: Uint32Array): MotionPlanRecord[] {
     }
 
     switch (kind) {
-      case PackedMotionPlanKind.GridPathSet: {
+      case PackedMotionPlanKind.GridPathSet:
+      case PackedMotionPlanKind.ScaledGridPathSet: {
         if (wordCount < 2 + 5) {
           break;
         }
@@ -145,12 +158,16 @@ export function unpackMotionPlans(packed: Uint32Array): MotionPlanRecord[] {
         const ticksPerStep = packed[offset + 5] >>> 0;
         const pathLen = packed[offset + 6] >>> 0;
 
-        const expectedWordCount = 2 + 5 + pathLen;
+        const scaled = kind === PackedMotionPlanKind.ScaledGridPathSet;
+        const expectedWordCount = 2 + 5 + (scaled ? 2 : 0) + pathLen;
         if (expectedWordCount !== wordCount) {
           break;
         }
 
-        const pathStart = offset + 7;
+        const speedPercent = scaled ? packed[offset + 7] >>> 0 : undefined;
+        const speedRemainder = scaled ? packed[offset + 8] >>> 0 : undefined;
+        if (scaled && (speedPercent === 0 || speedRemainder! >= 100)) break;
+        const pathStart = offset + 7 + (scaled ? 2 : 0);
         const pathEnd = pathStart + pathLen;
         const path = packed.slice(pathStart, pathEnd);
 
@@ -160,6 +177,7 @@ export function unpackMotionPlans(packed: Uint32Array): MotionPlanRecord[] {
           planId,
           startTick,
           ticksPerStep,
+          ...(scaled ? { speedPercent, speedRemainder } : {}),
           path,
         });
         break;

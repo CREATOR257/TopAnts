@@ -7,6 +7,7 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import { type CustomTribe } from "@openfront/engine-api/game/Maps.gen";
 import { GameID } from "@openfront/engine-api/Schemas";
+import { uniqueColonyIdentity } from "@openfront/engine-lib/ColonyNames";
 import {
   type TribeNameData,
   resolveTribeNameData,
@@ -21,6 +22,8 @@ export class TribeSpawner {
   private tribeNameData: TribeNameData;
   private usedCustomTribes: Set<string> = new Set();
   private nationTiles: Set<TileRef>;
+  private nextColonyNumber = 1;
+  private usedColonyNames: Set<string>;
 
   constructor(
     private gs: Game,
@@ -31,6 +34,10 @@ export class TribeSpawner {
     // to avoid tribe IDs colliding with nation/human IDs from the same PRNG sequence.
     this.random = new PseudoRandom(simpleHash(gameID) + 2);
     this.tribeNameData = resolveTribeNameData(gs.config().gameConfig().gameMap);
+    this.usedColonyNames = new Set([
+      ...gs.players().map((player) => player.name()),
+      ...gs.nations().map((nation) => nation.playerInfo.name),
+    ]);
     this.nationTiles = new Set(
       nationCells
         .filter((c) => gs.isValidCoord(c.x, c.y))
@@ -89,10 +96,7 @@ export class TribeSpawner {
   }
 
   spawnTribe(tribeName: string): SpawnExecution {
-    return new SpawnExecution(
-      this.gameID,
-      new PlayerInfo(tribeName, PlayerType.Bot, null, this.random.nextID()),
-    );
+    return new SpawnExecution(this.gameID, this.playerInfo(tribeName));
   }
 
   /**
@@ -124,10 +128,30 @@ export class TribeSpawner {
       );
       return undefined;
     }
-    return new SpawnExecution(
-      this.gameID,
-      new PlayerInfo(ct.name, PlayerType.Bot, null, this.random.nextID()),
-      tile,
+    return new SpawnExecution(this.gameID, this.playerInfo(ct.name), tile);
+  }
+
+  // Keep original name selection (and its PRNG calls) before changing only
+  // presentation, so bot IDs, spawn locations and AI remain seeded as before.
+  private playerInfo(originalName: string): PlayerInfo {
+    const identity = this.gs.config().gameConfig().topAnts
+      ? uniqueColonyIdentity(
+          originalName,
+          this.nextColonyNumber++,
+          this.usedColonyNames,
+        )
+      : undefined;
+    return new PlayerInfo(
+      identity?.name ?? originalName,
+      PlayerType.Bot,
+      null,
+      this.random.nextID(),
+      false,
+      null,
+      [],
+      null,
+      null,
+      identity?.species,
     );
   }
 

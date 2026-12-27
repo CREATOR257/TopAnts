@@ -32,7 +32,13 @@ function setup() {
     myPlayer: () => ({ isAlive: () => true }),
     config: () => ({
       isUnitDisabled: (type: UnitType) =>
-        type !== UnitType.City && type !== UnitType.DefensePost,
+        ![
+          UnitType.City,
+          UnitType.DefensePost,
+          UnitType.Factory,
+          UnitType.Train,
+          UnitType.TransportShip,
+        ].includes(type),
     }),
   } as unknown as GameView;
   handler = new InputHandler(game, uiState, canvas, eventBus);
@@ -58,6 +64,8 @@ describe("TopAnts input boundaries", () => {
     expect(ctx.uiState.ghostStructure).toBeNull();
     press(ctx.keys.buildCity);
     expect(ctx.uiState.ghostStructure).toBe(UnitType.City);
+    press(ctx.keys.buildFactory);
+    expect(ctx.uiState.ghostStructure).toBe(UnitType.Factory);
     press(ctx.keys.buildDefensePost);
     expect(ctx.uiState.ghostStructure).toBe(UnitType.DefensePost);
   });

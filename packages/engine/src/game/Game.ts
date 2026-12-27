@@ -116,6 +116,11 @@ export interface UnitParamsMap {
   [UnitType.SAMLauncher]: Record<string, never>;
 
   [UnitType.City]: Record<string, never>;
+  [UnitType.AntBroodChamber]: Record<string, never>;
+  [UnitType.TermiteBastion]: Record<string, never>;
+  [UnitType.BeetleNursery]: Record<string, never>;
+  [UnitType.SpiderWebNest]: Record<string, never>;
+  [UnitType.ButterflyMigrationRoost]: Record<string, never>;
 }
 
 // Type helper to get params type for a specific unit type
@@ -368,6 +373,8 @@ export interface Player extends PlayerLike {
   // Resources & Troops
   gold(): Gold;
   addGold(toAdd: Gold, tile?: TileRef): void;
+  /** Shared colony budget for nutrients recovered from enemy losses under webs. */
+  addWebScavengeIncome(actualEnemyLoss: number): Gold;
   removeGold(toRemove: Gold): Gold;
 
   // Cumulative trade revenue, surfaced on the live PlayerUpdate so clients can
